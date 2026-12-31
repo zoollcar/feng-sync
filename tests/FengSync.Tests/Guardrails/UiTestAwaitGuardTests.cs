@@ -88,7 +88,7 @@ public sealed class UiTestAwaitGuardTests
     private static IEnumerable<ScannedFile> WindowTestFiles()
     {
         var directory = Path.Combine(RepositoryRoot(), "tests", "FengSync.UiTests");
-        return Directory.EnumerateFiles(directory, "*.cs", SearchOption.TopDirectoryOnly)
+        return Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
             .OrderBy(path => path, StringComparer.Ordinal)
             .Select(path => (relative: Path.GetRelativePath(directory, path).Replace('\\', '/'),
                 content: File.ReadAllText(path)))

@@ -164,7 +164,7 @@ public sealed class PrivateDesktopHarnessTests
     [Fact]
     public void The_test_host_starts_the_scenario_on_a_private_desktop_and_forwards_the_switch_when_it_is_set()
     {
-        var tests = ReadHarnessFile("tests", "FengSync.UiTests", "UiAcceptanceTests.cs");
+        var tests = ReadHarnessFile("tests", "FengSync.UiTests", "Shell", "UiAcceptanceTests.cs");
 
         Assert.Contains("FENGSYNC_UI_SHOW_ON_SCREEN", tests, StringComparison.Ordinal);
         Assert.Contains("if (ShowOnScreen) arguments.Add(\"-ShowOnScreen\");", tests, StringComparison.Ordinal);
@@ -178,7 +178,7 @@ public sealed class PrivateDesktopHarnessTests
     [Fact]
     public void The_private_desktop_hands_the_child_the_desktop_and_fails_loudly_when_it_cannot()
     {
-        var desktop = ReadHarnessFile("tests", "FengSync.UiTests", "PrivateDesktop.cs");
+        var desktop = ReadHarnessFile("tests", "FengSync.UiTests", "Harness", "PrivateDesktop.cs");
 
         // STARTUPINFO.lpDesktop is the only way to launch a process onto a desktop, and only CreateProcess can
         // set it — ProcessStartInfo has no equivalent. Children inherit it, so launching the harness host here
