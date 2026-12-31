@@ -4,7 +4,7 @@ This file owns the room's shape (replica-not-store, message-id identity, the pol
 
 ## The roster is the only place a device is classified
 
-- `LanDeviceRoster.Merge(selfId, peers, present, discovered, relayed, credentialed, invited)` (`LanDeviceRoster.cs`) is a pure function over snapshots and the single answer to "what kind of device is this". The window's two strips are both drawn from one `Merge` call, so they cannot disagree; a third strip would need a third classification and must not be added.
+- `LanDeviceRoster.Merge(selfId, peers, present, discovered, relayed, credentialed, invited)` (`Pairing/LanDeviceRoster.cs`) is a pure function over snapshots and the single answer to "what kind of device is this". The window's two strips are both drawn from one `Merge` call, so they cannot disagree; a third strip would need a third classification and must not be added.
 - Precedence is one-directional: an agreement (a `lan-peers.json` row) outranks a broadcast, and a broadcast outranks another member's report. Nothing is ever downgraded by weaker evidence.
 - `credentialed` is an input rather than something the merge could infer, because `lan-peers.json` records who may talk to *this* machine while `lan-received-tokens.dat` records who *this* machine may call. A `windows` row with no received token is `LanDeviceState.Incomplete` — the legacy half-duplex pairing — and its button reads 补全, which is the same repair an invitation performs.
 - A UDP sighting must never enter presence. `LanTransferWindow.OnPeerSeen` records into `_found` and re-merges; it does not call `Presence.Seen`. That is the whole reason a discovered computer cannot leak into the member strip, and it holds structurally because member rows are seeded only from `peers`.

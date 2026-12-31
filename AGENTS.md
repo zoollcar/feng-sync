@@ -34,13 +34,14 @@ Use this file as a fast routing map. Inspect only the relevant subtree and its f
 | `src/FengSync.Core/Safety/` | Endpoint nesting/equality, destructive-plan, and capacity safety checks. |
 | `src/FengSync.Core/Mount/`, `SftpServer/` | rclone mount discovery/lifecycle and bundled-rclone SFTP server. |
 | `src/FengSync.Core/Updates/` | Update metadata, Setup download/verification and silent-install hand-off workflow. |
+| `src/FengSync.Core/Automation/`, `Capabilities/`, `Diagnostics/`, `Versioning/` | Automation runner, batch scheduler, Windows Task Scheduler registration; feature-capability/compatibility checks; per-run metrics; deletion strategies, archive/version retention and archive-path validation. |
 | `src/FengSync.Lan/` | LAN quick transfer, grouped as `Pairing/` (identity, roster, pairing state, peer store, invitations), `Room/` (room log, room session, presence), `Server/` (Kestrel host, API, discovery, firewall, web assets), `Transfer/` (peer client, session, receive sink, transfer board, zip stream). No rclone, and no `ProjectReference` from Core or the CLI. Rules: `src/FengSync.Lan/AGENTS.md`. |
 | `src/FengSync/` | WPF shell: `Views/` (windows and dialogs, including `MainWindow` and `ProgressWindow`), `ViewModels/`, `Services/` with `Cloud/` and `Lan/` groups, `Themes/`, `Localization/`, `Properties/`, bundled `Assets/rclone/rclone.exe`. Rules: `src/FengSync/AGENTS.md`. |
 | `src/FengSync.FengDriver/` | Standalone cloud drive manager entry point (`FengDriver.exe`): hosts the shared cloud drive manager window on its own rclone daemon; a post-build target copies `FengDriver.*` beside `FengSync.exe`. |
 | `src/FengSync.FengLan/` | Standalone LAN transfer entry point (`FengLan.exe`): hosts `LanTransferWindow` with its own `ILanTransferShell` lifecycle and a named-mutex single-instance guard; a post-build target copies `FengLan.*` beside `FengSync.exe`. |
 | `src/FengSync.Cli/` | JSON-line `compare` and `run` CLI over `ProfileRunner`. |
-| `tests/FengSync.Tests/` | xUnit unit, integration, CLI, update, real-SFTP, and core tests, grouped by domain: `Lan/`, `Cloud/`, `Rclone/`, `Core/`, `Integration/`, `Update/`, `Release/`, `Guardrails/`, `Mount/`, `SftpServer/`. |
-| `tests/FengSync.UiTests/` | Windows UI Automation acceptance tests and their PowerShell scenarios, grouped as `Cloud/`, `Lan/`, `Shell/`, `Harness/`. |
+| `tests/FengSync.Tests/` | xUnit unit, integration, CLI, update, real-SFTP, and core tests, grouped by domain: `Lan/`, `Cloud/`, `Rclone/`, `Core/`, `Integration/`, `Update/`, `Release/`, `Guardrails/`, `Mount/`, `SftpServer/`, plus `Scripts/` (`Stop-TestMountProcesses.ps1`). |
+| `tests/FengSync.UiTests/` | Windows UI Automation acceptance tests and their PowerShell scenarios, grouped as `Cloud/`, `Lan/`, `Shell/`, `Harness/`, plus `Scripts/` (`Invoke-UiScenario.ps1`). |
 | `localization/` | String tables (`*.tsv`), the README and `New-StringsResx.py`, which regenerates the two `.resx` files. |
 | `scripts/` | Full-test runner, release package checks, and `Build-Installer.ps1` (Inno Setup). |
 | `installer/` | Inno Setup script `FengSync.iss`: per-user install, Start Menu folder with `FengSync`, `FengDriver`, `FengLan` shortcuts and uninstall entry; `RELAUNCH=1` relaunches FengSync after a silent auto-update. |
