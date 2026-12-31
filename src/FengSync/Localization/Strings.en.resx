@@ -1307,6 +1307,9 @@ Save anyway?</value>
   <data name="Main.CompareDone" xml:space="preserve">
     <value>{0} comparison finished: left {1} items  ·  right {2} items  ·  {3} differences/hints ({4} ignored).</value>
   </data>
+  <data name="Main.CompareTooltip" xml:space="preserve">
+    <value>Compare both endpoints (F5); press Esc while comparing to cancel</value>
+  </data>
   <data name="Main.ConcurrentSuffix" xml:space="preserve">
     <value> concurrent</value>
   </data>
@@ -1837,6 +1840,9 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   </data>
   <data name="Main.SyncSafetyChecks" xml:space="preserve">
     <value>Running the deletion threshold and free space safety checks…</value>
+  </data>
+  <data name="Main.SyncTooltip" xml:space="preserve">
+    <value>Run the selected changes (Ctrl+Enter)</value>
   </data>
   <data name="Main.TemporaryProfile" xml:space="preserve">
     <value>Temporary</value>

@@ -32,6 +32,8 @@ public static class ConfigurationValidator
         if (settings.LanTransferPort is < 1024 or > 65535) errors.Add("局域网快传端口必须介于 1024 和 65535 之间。");
         if (!TryValidateProxy(settings.RcloneProxy, out var proxyError)) errors.Add(proxyError);
         if (double.IsNaN(settings.MainWindowSidebarWidth) || double.IsInfinity(settings.MainWindowSidebarWidth) || settings.MainWindowSidebarWidth is < 220 or > 320) errors.Add("主窗口侧栏宽度必须介于 220 和 320 之间。");
+        if (settings.MainWindowWidth is { } windowWidth && (double.IsNaN(windowWidth) || double.IsInfinity(windowWidth) || windowWidth is < 800 or > 10000)) errors.Add("主窗口宽度必须介于 800 和 10000 之间。");
+        if (settings.MainWindowHeight is { } windowHeight && (double.IsNaN(windowHeight) || double.IsInfinity(windowHeight) || windowHeight is < 500 or > 10000)) errors.Add("主窗口高度必须介于 500 和 10000 之间。");
         if (!string.IsNullOrWhiteSpace(settings.SkippedUpdateVersion) && !Updates.ReleaseVersion.TryParse(settings.SkippedUpdateVersion, out _)) errors.Add("忽略的更新版本无效。");
         return errors;
     }

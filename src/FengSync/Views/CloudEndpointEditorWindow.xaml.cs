@@ -107,9 +107,10 @@ public partial class CloudEndpointEditorWindow : Window
         HeadingText.Text = Tr.F("Endpoint.EditTitle");
 
         var descriptor = CloudProviderCatalog.TryFor(edit.Kind);
-        ServiceBox.SelectedItem = ServiceBox.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(item => item.Tag is CloudProviderDescriptor d && d.Kind == descriptor.Kind) ??
-            ServiceBox.SelectedItem;
+        if (descriptor is not null)
+            ServiceBox.SelectedItem = ServiceBox.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is CloudProviderDescriptor d && d.Kind == descriptor.Kind) ??
+                ServiceBox.SelectedItem;
         ServiceBox.IsEnabled = false;
 
         StepIndicator.Visibility = Visibility.Collapsed;
@@ -161,9 +162,10 @@ public partial class CloudEndpointEditorWindow : Window
         HeadingText.Text = Tr.F("Endpoint.ImportTitle");
 
         var descriptor = CloudProviderCatalog.TryFor(draft.Kind);
-        ServiceBox.SelectedItem = ServiceBox.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(item => item.Tag is CloudProviderDescriptor d && d.Kind == descriptor.Kind) ??
-            ServiceBox.SelectedItem;
+        if (descriptor is not null)
+            ServiceBox.SelectedItem = ServiceBox.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => item.Tag is CloudProviderDescriptor d && d.Kind == descriptor.Kind) ??
+                ServiceBox.SelectedItem;
         ServiceBox.IsEnabled = false;
 
         StepIndicator.Visibility = Visibility.Collapsed;

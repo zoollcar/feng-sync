@@ -270,6 +270,7 @@
      <Button x:Name="CompareButton"
              AutomationProperties.AutomationId="CompareButton"
              AutomationProperties.Name="{Binding [Main.Compare], Source={l:Lang}}" Click="Compare_Click"
+             ToolTip="{Binding [Main.CompareTooltip], Source={l:Lang}}"
              Style="{StaticResource SecondaryButtonStyle}"
               MinWidth="100" Margin="0,0,8,0">
        <DockPanel>
@@ -282,6 +283,7 @@
      <Button x:Name="SyncButton"
              AutomationProperties.AutomationId="SyncButton"
              AutomationProperties.Name="{Binding [Main.StartSync], Source={l:Lang}}" Click="Sync_Click"
+             ToolTip="{Binding [Main.SyncTooltip], Source={l:Lang}}"
              Style="{StaticResource PrimaryButtonStyle}"
               MinWidth="120" IsEnabled="False">
        <DockPanel>
@@ -299,6 +301,7 @@
      <DataGrid x:Name="Comparison" AutomationProperties.AutomationId="Comparison"
                AutoGenerateColumns="False" CanUserAddRows="False"
                IsReadOnly="False" SelectionMode="Extended"
+               EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                RowHeight="36" ColumnHeaderHeight="40"
                AlternatingRowBackground="{DynamicResource SurfaceSubtleBrush}"

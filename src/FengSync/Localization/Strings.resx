@@ -1307,6 +1307,9 @@ Rclone：MIT License</value>
   <data name="Main.CompareDone" xml:space="preserve">
     <value>{0} 比较完成：左侧 {1} 项  ·  右侧 {2} 项  ·  {3} 个差异/提示（其中 {4} 项已忽略）。</value>
   </data>
+  <data name="Main.CompareTooltip" xml:space="preserve">
+    <value>比较两个端点 (F5)；比较中按 Esc 取消</value>
+  </data>
   <data name="Main.ConcurrentSuffix" xml:space="preserve">
     <value> 路</value>
   </data>
@@ -1837,6 +1840,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Main.SyncSafetyChecks" xml:space="preserve">
     <value>正在进行删除阈值和目标空间安全检查…</value>
+  </data>
+  <data name="Main.SyncTooltip" xml:space="preserve">
+    <value>执行已选择的变更 (Ctrl+Enter)</value>
   </data>
   <data name="Main.TemporaryProfile" xml:space="preserve">
     <value>临时</value>

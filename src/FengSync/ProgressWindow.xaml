@@ -119,6 +119,7 @@
                           IsReadOnly="True"
                           CanUserAddRows="False"
                           CanUserSortColumns="False"
+                          EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                           AutomationProperties.Name="{Binding [Progress.OperationDetailsName], Source={l:Lang}}">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="{Binding [Progress.ColStage], Source={l:Lang}}" Binding="{Binding StageText}" Width="90" />

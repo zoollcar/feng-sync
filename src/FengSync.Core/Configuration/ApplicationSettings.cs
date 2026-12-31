@@ -29,6 +29,16 @@ public sealed record ApplicationSettings
     public double MainWindowSidebarWidth { get; init; } = 260;
 
     /// <summary>
+    /// Size the main window was last closed at, in device-independent pixels. Null keeps the XAML default:
+    /// a first run, or a settings file written before this existed, opens at the designed size. Only the size
+    /// is remembered, not the position, so a monitor that went away can never leave the window off-screen.
+    /// </summary>
+    public double? MainWindowWidth { get; init; }
+    public double? MainWindowHeight { get; init; }
+    /// <summary>Whether the main window was maximized when it was last closed.</summary>
+    public bool MainWindowMaximized { get; init; }
+
+    /// <summary>
     /// How many cloud uploads/downloads the cloud manager runs at once. Deliberately separate from
     /// <see cref="DefaultMaxConcurrentCopies"/>: a sync run is one planned batch over a profile, while the
     /// cloud manager is an interactive queue the user watches and reorders by hand, so tuning one must not

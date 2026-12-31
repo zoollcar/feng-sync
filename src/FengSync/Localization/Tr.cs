@@ -15,6 +15,12 @@ internal static class Strings
     private static readonly ResourceManager Manager =
         new("FengSync.Localization.Strings", typeof(Strings).Assembly);
 
+    // ResourceManager caches the loaded set, but every lookup still resolves a culture and walks its
+    // dictionary; row rendering asks for the same few dozen keys thousands of times (one plan can build tens
+    // of thousands of rows), so the resolved text is memoised per (language, key). The resource set never
+    // changes at run time, and a language switch simply lands on the other key.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(AppLanguage Language, string Key), string> Cache = new();
+
     /// <summary>
     /// Reads <paramref name="key"/> in <paramref name="language"/>.
     /// </summary>
@@ -24,7 +30,10 @@ internal static class Strings
     /// missing English string degrades to the text that has always been there instead of to a second language
     /// the user did not choose.
     /// </remarks>
-    internal static string Get(string key, AppLanguage language)
+    internal static string Get(string key, AppLanguage language) =>
+        Cache.GetOrAdd((language, key), static state => Load(state.Key, state.Language));
+
+    private static string Load(string key, AppLanguage language)
     {
         var culture = language == AppLanguage.English ? CultureInfo.GetCultureInfo("en") : CultureInfo.InvariantCulture;
         try { return Manager.GetString(key, culture) ?? key; }

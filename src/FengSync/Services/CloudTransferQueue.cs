@@ -880,12 +880,16 @@ public sealed class CloudTransferQueue : INotifyPropertyChanged
 
                     var lastBytes = 0L;
                     var lastStamp = Stopwatch.GetTimestamp();
-                    var progress = new Progress<TransferProgress>(update =>
+                    // Inline rather than Progress<T>: a local upload or download reports once per 128 KiB
+                    // buffer, so Progress<T> queued one ThreadPool callback per buffer and the setters below
+                    // raised a bound-row change for each one. Throttling the whole update to four a second
+                    // keeps the bar and speed readout identical to what a person can perceive.
+                    var progress = new InlineProgress<TransferProgress>(update =>
                     {
-                        task.CompletedBytes = update.BytesCompleted;
-                        if (update.TotalBytes > 0) task.TotalBytes = update.TotalBytes;
                         var elapsed = Stopwatch.GetElapsedTime(lastStamp).TotalSeconds;
                         if (elapsed < 0.25) return;
+                        task.CompletedBytes = update.BytesCompleted;
+                        if (update.TotalBytes > 0) task.TotalBytes = update.TotalBytes;
                         task.BytesPerSecond = Math.Max(0, (update.BytesCompleted - lastBytes) / elapsed);
                         lastBytes = update.BytesCompleted;
                         lastStamp = Stopwatch.GetTimestamp();

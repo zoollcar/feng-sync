@@ -52,7 +52,7 @@ public partial class RemoteEndpointManagerWindow : Window
         (CloudEndpointSortColumn.Provider, "Mgr.EndpointSortProvider")
     ];
 
-    private readonly ObservableCollection<CloudEndpointRow> _accounts = [];
+    private readonly RangeObservableCollection<CloudEndpointRow> _accounts = [];
     /// <summary>Every endpoint as loaded, before the search box and the sort choice are applied.</summary>
     private readonly List<CloudEndpointRow> _loaded = [];
     private readonly ObservableCollection<MountInfo> _mounts = [];
@@ -68,7 +68,7 @@ public partial class RemoteEndpointManagerWindow : Window
     private bool _applyingAutoMount;
     /// <summary>Probed once per window: WinFsp is installed for this session or it is not.</summary>
     private readonly bool _winFspInstalled = WinFspDetector.Detect().Installed;
-    private readonly ObservableCollection<CloudFileEntry> _entries = [];
+    private readonly RangeObservableCollection<CloudFileEntry> _entries = [];
     /// <summary>The last listing before filtering and ordering, so typing in the search box re-lists nothing.</summary>
     private readonly List<CloudFileEntry> _listed = [];
     /// <summary>Visited directories, and where in them the browser currently is, for 后退 and 前进.</summary>
@@ -94,7 +94,6 @@ public partial class RemoteEndpointManagerWindow : Window
     /// <summary>Cancels the tile reads started by the previous listing or the previous view.</summary>
     private CancellationTokenSource? _tileRound;
     private Task _tileWait = Task.CompletedTask;
-    private bool _tileRefreshQueued;
     private Point _dragStart;
     private bool _dragArmed;
     private string _currentPath = "";
@@ -422,8 +421,9 @@ public partial class RemoteEndpointManagerWindow : Window
         _rearranging = true;
         try
         {
-            _accounts.Clear();
-            foreach (var row in rows) _accounts.Add(row);
+            // One Reset instead of one CollectionChanged per row: typing in the search box or sorting a large
+            // directory used to ask the bound list to process every entry again on every keystroke.
+            _accounts.ReplaceAll(rows);
             // By item rather than by index, so the selection cannot drift when the order changes.
             // Nothing is selected unless the caller names the row that should be: the list never picks an
             // endpoint on the user's behalf, so a filter that hides the selected row clears the selection
@@ -1377,8 +1377,7 @@ public partial class RemoteEndpointManagerWindow : Window
     {
         var filtered = _listingIsSearchResult ? _listed : CloudBrowse.Filter(_listed, SearchBox.Text);
         var visible = CloudBrowse.Sort(filtered, _sortColumn, _sortDescending);
-        _entries.Clear();
-        foreach (var entry in visible) _entries.Add(entry);
+        _entries.ReplaceAll(visible);
         ViewSummary.Text = _listed.Count == 0
             ? ""
             : visible.Count == _listed.Count ? Tr.Format("Mgr.ItemCount", _listed.Count) : Tr.Format("Mgr.ItemCountFiltered", visible.Count, _listed.Count);
@@ -1667,17 +1666,23 @@ public partial class RemoteEndpointManagerWindow : Window
         catch (OperationCanceledException) { }
     }
 
+    private DispatcherTimer? _tileRefreshTimer;
+
     private void QueueTileRefresh()
     {
-        if (_tileRefreshQueued) return;
-        _tileRefreshQueued = true;
-        // Coalesced rather than one repaint per picture: in a folder of photos the reads land a few milliseconds
-        // apart, and re-drawing every realised row for each of them is work nobody gets to see.
-        Dispatcher.BeginInvoke(new Action(() =>
+        // Throttled rather than one repaint per picture: in a folder of photos the reads land a few milliseconds
+        // apart, and re-drawing every realised row for each of them is work nobody gets to see. A trailing timer
+        // coalesces a whole burst into one repaint, and the round's own final repaint guarantees the last picture
+        // is on screen before PendingThumbnails completes.
+        if (_tileRefreshTimer is not null) return;
+        var timer = _tileRefreshTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+        timer.Tick += (_, _) =>
         {
-            _tileRefreshQueued = false;
+            timer.Stop();
+            _tileRefreshTimer = null;
             if (_browserView == CloudBrowserViewMode.Grid) FileList.Items.Refresh();
-        }), DispatcherPriority.Background);
+        };
+        timer.Start();
     }
 
     // ---- 键盘快捷键 ----

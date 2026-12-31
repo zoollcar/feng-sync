@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using FengSync.Core.Diagnostics;
@@ -6,6 +7,23 @@ using FengSync.Core.Scanning;
 namespace FengSync.Core;
 public sealed class LocalEndpoint(string root) : IEndpoint, IEndpointStateStorage, IStagedPublishEndpoint
 {
+    // Same set the previous Directory.EnumerateFileSystemEntries(root, "*", AllDirectories) call skipped:
+    // its default EnumerationOptions ignores Hidden and System entries at the enumerator. Reparse points are
+    // skipped here too, which additionally stops a junction from walking the scan outside the endpoint's root.
+    // The callback below keeps its own System/ReparsePoint guard so the rule does not depend on the options.
+    // The win is in EnumerateScan: FileSystemEnumerable hands us attributes, length and write time from the
+    // directory scan itself, so a scan costs one directory read per folder instead of three stat calls per
+    // entry (GetAttributes + FileInfo.Length + File.GetLastWriteTimeUtc).
+    private static readonly EnumerationOptions ScanEnumeration = new()
+    {
+        RecurseSubdirectories = true,
+        IgnoreInaccessible = false,
+        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint,
+        ReturnSpecialDirectories = false
+    };
+
+    private const int ProgressIntervalMs = 100;
+
     public string Root { get; } = Path.GetFullPath(root);
     public EndpointProfile Profile { get; } = new(Guid.NewGuid(), EndpointType.Local, Path.GetFullPath(root), Identity: Path.GetFullPath(root));
     // Local scans currently do not capture a platform file ID. Do not advertise
@@ -13,18 +31,45 @@ public sealed class LocalEndpoint(string root) : IEndpoint, IEndpointStateStorag
     public EndpointCapabilities Capabilities { get; } = new(false, true, true, TimeSpan.Zero,
         new(MoveEvidenceCapabilities.SizeAndTime, EndpointMoveExecution.NativeRename, EndpointMoveExecution.NativeRename),
         new(false, System.Text.NormalizationForm.FormC));
+
+    private IEnumerable<EntrySnapshot> EnumerateScan()
+    {
+        var rootPath = Root;
+        var prefix = rootPath.EndsWith(Path.DirectorySeparatorChar) ? rootPath : rootPath + Path.DirectorySeparatorChar;
+        var separator = Path.DirectorySeparatorChar.ToString();
+        var enumerable = new FileSystemEnumerable<EntrySnapshot?>(rootPath, (ref FileSystemEntry entry) =>
+        {
+            var attributes = entry.Attributes;
+            if ((attributes & (FileAttributes.System | FileAttributes.ReparsePoint)) != 0) return null;
+            var directory = entry.Directory;
+            string relative;
+            if (directory.StartsWith(prefix.AsSpan(), StringComparison.Ordinal))
+            {
+                // FileSystemEntry.Directory excludes the trailing separator, so it is inserted back here:
+                // root-level entries have an empty relative directory and no leading slash.
+                var relativeDirectory = directory[prefix.Length..];
+                relative = relativeDirectory.IsEmpty
+                    ? entry.FileName.ToString()
+                    : string.Concat(relativeDirectory, separator.AsSpan(), entry.FileName);
+            }
+            else
+                relative = Path.GetRelativePath(rootPath, entry.ToFullPath());
+            relative = relative.Replace('\\', '/');
+            if (SyncInternalPaths.IsExcludedFromScan(relative)) return null;
+            return (attributes & FileAttributes.Directory) != 0
+                ? new EntrySnapshot(relative, EntryKind.Directory, null)
+                : new EntrySnapshot(relative, EntryKind.File, new Fingerprint(entry.Length, entry.LastWriteTimeUtc, null));
+        }, ScanEnumeration);
+        foreach (var entry in enumerable)
+            if (entry is not null) yield return entry;
+    }
+
     public IEnumerable<EntrySnapshot> Scan()
     {
         if (!Directory.Exists(Root)) throw new DirectoryNotFoundException(Root);
         SyncRunMetricsHub.Current.IncrementDirectoryScan();
-        foreach (var path in Directory.EnumerateFileSystemEntries(Root, "*", SearchOption.AllDirectories))
+        foreach (var snapshot in EnumerateScan())
         {
-            var relative = Path.GetRelativePath(Root, path).Replace('\\', '/');
-            if (SyncInternalPaths.IsExcludedFromScan(relative)) continue;
-            var attr = File.GetAttributes(path); if (attr.HasFlag(FileAttributes.System) || attr.HasFlag(FileAttributes.ReparsePoint)) continue;
-            EntrySnapshot snapshot;
-            if (attr.HasFlag(FileAttributes.Directory)) snapshot = new(relative, EntryKind.Directory, null);
-            else { var f = new FileInfo(path); snapshot = new(relative, EntryKind.File, new(f.Length, f.LastWriteTimeUtc, null)); }
             SyncRunMetricsHub.Current.AddEntriesEnumerated(1);
             yield return snapshot;
         }
@@ -70,19 +115,23 @@ public sealed class LocalEndpoint(string root) : IEndpoint, IEndpointStateStorag
         {
             var entries = new List<EntrySnapshot>();
             SyncRunMetricsHub.Current.IncrementDirectoryScan();
-            foreach (var path in Directory.EnumerateFileSystemEntries(Root, "*", SearchOption.AllDirectories))
+            var lastReport = Environment.TickCount64;
+            // Time-based progress: on a fast local disk a fixed "every 25 entries" cadence queues thousands of
+            // dispatcher callbacks for one scan, which is far more expensive on the UI thread than the scan is
+            // on the worker. Ten updates a second is more than a status line can show anyway.
+            foreach (var entry in EnumerateScan())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var relative = Path.GetRelativePath(Root, path).Replace('\\', '/');
-                if (SyncInternalPaths.IsExcludedFromScan(relative)) continue;
-                var attr = File.GetAttributes(path); if (attr.HasFlag(FileAttributes.System) || attr.HasFlag(FileAttributes.ReparsePoint)) continue;
-                entries.Add(attr.HasFlag(FileAttributes.Directory)
-                    ? new(relative, EntryKind.Directory, null)
-                    : new EntrySnapshot(relative, EntryKind.File, new Fingerprint(new FileInfo(path).Length, File.GetLastWriteTimeUtc(path), null)));
+                entries.Add(entry);
                 SyncRunMetricsHub.Current.AddEntriesEnumerated(1);
-                if (entries.Count == 1 || entries.Count % 25 == 0) progress.Report(new(entries.Count, relative));
+                var now = Environment.TickCount64;
+                if (entries.Count == 1 || now - lastReport >= ProgressIntervalMs)
+                {
+                    lastReport = now;
+                    progress.Report(new(entries.Count, entry.Path));
+                }
             }
-            progress.Report(new(entries.Count, entries.LastOrDefault()?.Path, true));
+            progress.Report(new(entries.Count, entries.Count > 0 ? entries[^1].Path : null, true));
             return entries;
         }, cancellationToken);
     }
@@ -90,9 +139,11 @@ public sealed class LocalEndpoint(string root) : IEndpoint, IEndpointStateStorag
     {
         SyncRunMetricsHub.Current.IncrementStatCall();
         var physical = PhysicalPath(relativePath);
-        if (File.Exists(physical))
+        var info = new FileInfo(physical);
+        // Exists fills the FileInfo cache with the same stat that Length and LastWriteTimeUtc need, so an
+        // existing file costs one syscall rather than the File.Exists + FileInfo pair.
+        if (info.Exists)
         {
-            var info = new FileInfo(physical);
             return Task.FromResult<EntrySnapshot?>(new(relativePath, EntryKind.File, new(info.Length, info.LastWriteTimeUtc, null)));
         }
         if (Directory.Exists(physical))

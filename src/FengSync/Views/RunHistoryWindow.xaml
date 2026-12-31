@@ -68,6 +68,7 @@
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
                   CanUserAddRows="False"
+                  EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                   Margin="24,18">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{Binding [Run.ColCompleted], Source={l:Lang}}" Binding="{Binding CompletedLocalText}" Width="145" />

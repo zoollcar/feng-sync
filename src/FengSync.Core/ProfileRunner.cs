@@ -47,7 +47,7 @@ public sealed class ProfileRunner
             // transfer integrity and build the next baseline.
             var snapshot = PlanSnapshot.FromComparison(prepared.Plan, prepared.Comparison);
             run = await new Execution.SyncExecutorV2().ExecuteAsync(snapshot, prepared.Left, prepared.Right,
-                progress is null ? null : new Progress<TransferProgress>(x => progress.Report(x.Path)), ct, prepared.Effective.VerifyCopies, prepared.Effective.Versioning, resourceGovernor: null, journals: new TaskJournalStore(), maxConcurrentCopies: prepared.Effective.MaxConcurrentCopies, resumeMinimumBytes: prepared.Effective.ResumeMinimumBytes);
+                progress is null ? null : new PathOnlyProgress(progress), ct, prepared.Effective.VerifyCopies, prepared.Effective.Versioning, resourceGovernor: null, journals: new TaskJournalStore(), maxConcurrentCopies: prepared.Effective.MaxConcurrentCopies, resumeMinimumBytes: prepared.Effective.ResumeMinimumBytes);
             transaction = run.Operations.Where(x => x.Stage == TransferStage.Committed)
                 .Aggregate(transaction, (current, item) => current.RecordCommitted(item.Path));
             await prepared.BaselineRepository.SaveAsync(transaction, ct);
@@ -160,6 +160,23 @@ public sealed class ProfileRunner
             return new(endpoints, left, right, comparison, plan, effective, baselines);
         }
         catch { await endpoints.DisposeAsync(); throw; }
+    }
+
+    /// <summary>
+    /// Turns the executor's per-buffer transfer stream into the path-level progress this runner promises.
+    /// A copy reports once per 128 KiB buffer, but the path only changes when the next file starts (and a
+    /// terminal stage is always forwarded), so forwarding duplicates only floods the caller's UI context.
+    /// </summary>
+    private sealed class PathOnlyProgress(IProgress<string> inner) : IProgress<TransferProgress>
+    {
+        private string? _last;
+        public void Report(TransferProgress value)
+        {
+            var terminal = value.Stage is TransferStage.Committed or TransferStage.Failed or TransferStage.Cancelled;
+            if (!terminal && string.Equals(_last, value.Path, StringComparison.Ordinal)) return;
+            _last = value.Path;
+            inner.Report(value.Path);
+        }
     }
 
     private sealed class PreparedProfileRun(EndpointPair endpoints, IEndpoint left, IEndpoint right, ComparisonSnapshot comparison, SyncPlan plan, EffectiveProfileSettings effective, BaselineRepository baselineRepository) : IAsyncDisposable

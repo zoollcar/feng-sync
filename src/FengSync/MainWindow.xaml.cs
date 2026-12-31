@@ -28,8 +28,10 @@ using FengSync.Views;
 namespace FengSync;
 public partial class MainWindow : Window
 {
-    private readonly ObservableCollection<ComparisonRow> _rows = [];
+    private ObservableCollection<ComparisonRow> _rows = [];
     private readonly ObservableCollection<SyncProfile> _profiles = [];
+    private bool _summaryRefreshPending;
+    private (double Width, double Height, bool Maximized)? _windowGeometryAtClose;
     private readonly ProfileStore _profileStore = new();
     private readonly ApplicationVersionService _versionService = new();
     private UpdateCoordinator? _updates;
@@ -57,10 +59,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplySavedWindowBounds();
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
         Comparison.ItemsSource = _rows;
         ProfileList.ItemsSource = _profiles;
-        Comparison.AddHandler(CheckBox.CheckedEvent, new RoutedEventHandler((_, _) => Dispatcher.BeginInvoke(RefreshSummary)));
-        Comparison.AddHandler(CheckBox.UncheckedEvent, new RoutedEventHandler((_, _) => Dispatcher.BeginInvoke(RefreshSummary)));
+        Comparison.AddHandler(CheckBox.CheckedEvent, new RoutedEventHandler((_, _) => QueueSummaryRefresh()));
+        Comparison.AddHandler(CheckBox.UncheckedEvent, new RoutedEventHandler((_, _) => QueueSummaryRefresh()));
         _settings = new();
         _updates = new UpdateCoordinator(_versionService, new GitHubReleaseClient(), () => _settings, ApplyApplicationSettingsAsync, ExitForUpdateAsync);
         UpdateSettingsText();
@@ -73,6 +77,48 @@ public partial class MainWindow : Window
         SyncProfileNotifier.Saved += OnSyncProfileSaved;
         Closed += (_, _) => SyncProfileNotifier.Saved -= OnSyncProfileSaved;
         Loaded += async (_, _) => await InitializeAsync();
+    }
+
+    /// <summary>
+    /// Restores the size the window was last closed at before it is first shown, so the user never sees it
+    /// paint at the design size and then jump. The settings file has already been read synchronously at
+    /// startup for the interface language; this is a second read of the same small local file.
+    /// </summary>
+    private void ApplySavedWindowBounds()
+    {
+        try
+        {
+            var saved = new SettingsStore().Load().Settings;
+            if (saved.MainWindowWidth is { } width && !double.IsNaN(width) && width is >= 800 and <= 10000)
+                Width = Math.Max(MinWidth, width);
+            if (saved.MainWindowHeight is { } height && !double.IsNaN(height) && height is >= 500 and <= 10000)
+                Height = Math.Max(MinHeight, height);
+            if (saved.MainWindowMaximized) WindowState = WindowState.Maximized;
+        }
+        catch
+        {
+            // Bounds are a convenience; a file that cannot be read must not stop the window from existing.
+        }
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_closing) return;
+        if (e.Key == Key.F5 && CompareButton.IsEnabled)
+        {
+            e.Handled = true;
+            Compare_Click(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control && SyncButton.IsEnabled)
+        {
+            e.Handled = true;
+            Sync_Click(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.Escape && _compareInProgress && _compareCancellation is { } cancellation)
+        {
+            e.Handled = true;
+            cancellation.Cancel();
+        }
     }
 
     /// <summary>Re-reads the list after somebody else saved a profile, and adopts the new one.</summary>
@@ -98,16 +144,38 @@ public partial class MainWindow : Window
         _rowsView.Filter = obj =>
         {
             if (obj is not ComparisonRow row) return false;
+            var ignored = row.IsIgnored || row.IsFilterExcluded;
+            var conflict = row.Operation.IsConflict;
             return filter switch
             {
-                "Upload" => row.OperationLabel == Tr.F("Main.KindUpload"),
-                "Download" => row.OperationLabel == Tr.F("Main.KindDownload"),
-                "Delete" => row.OperationLabel == Tr.F("Main.KindDelete"),
-                "Conflict" => row.Operation.IsConflict && !row.IsIgnored && !row.IsFilterExcluded,
-                "Ignored" => row.IsIgnored || row.IsFilterExcluded,
+                // Same precedence as ComparisonRow.OperationLabel: ignored/filtered rows belong to the Ignored
+                // filter even when their underlying kind is an upload, and a conflict is a conflict before it is
+                // any kind. Matching on the enum keeps the filter free of a localized string comparison per row.
+                "Upload" => !ignored && !conflict && row.Operation.Kind is OperationKind.CopyLeftToRight or OperationKind.CreateRightDirectory,
+                "Download" => !ignored && !conflict && row.Operation.Kind is OperationKind.CopyRightToLeft or OperationKind.CreateLeftDirectory,
+                "Delete" => !ignored && !conflict && row.Operation.Kind is OperationKind.DeleteLeft or OperationKind.DeleteRight,
+                "Conflict" => conflict && !ignored,
+                "Ignored" => ignored,
                 _ => true
             };
         };
+    }
+
+    /// <summary>
+    /// Coalesces the summary refresh that every row checkbox and cell move asks for. A quick sequence of
+    /// toggles (or Select-All through the header checkbox) raises one event per row; refreshing after each
+    /// of them rescans the whole plan every time, which is O(n²) for a large comparison. One pending refresh
+    /// at Background priority collapses any burst into a single pass once the current input is handled.
+    /// </summary>
+    private void QueueSummaryRefresh()
+    {
+        if (_summaryRefreshPending) return;
+        _summaryRefreshPending = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _summaryRefreshPending = false;
+            RefreshSummary();
+        }));
     }
 
     private void SummaryFilter_Click(object sender, RoutedEventArgs e)
@@ -200,7 +268,11 @@ public partial class MainWindow : Window
             Status.Text = Tr.Format("Main.SyncConcurrent", effective.MaxConcurrentCopies);
             var baselineRepository = new BaselineRepository(); var transaction = await baselineRepository.BeginAsync(_left, _right, _syncCancellation.Token);
             progressDialog.BeginTransfers(effective.MaxConcurrentCopies);
-            var run = await new SyncExecutorV2().ExecuteAsync(_snapshot, _left, _right, new Progress<TransferProgress>(p => progressDialog.Report(p)), _syncCancellation.Token, effective.VerifyCopies, effective.Versioning, journals: new TaskJournalStore(), maxConcurrentCopies: effective.MaxConcurrentCopies, resumeMinimumBytes: effective.ResumeMinimumBytes);
+            SyncRunResult run;
+            // Disposed before the dialog is completed below, so a queued coalesced report can never arrive
+            // after the authoritative final result has already been painted.
+            using (var progress = new TransferProgressCoalescer(p => progressDialog.Report(p)))
+                run = await new SyncExecutorV2().ExecuteAsync(_snapshot, _left, _right, progress, _syncCancellation.Token, effective.VerifyCopies, effective.Versioning, journals: new TaskJournalStore(), maxConcurrentCopies: effective.MaxConcurrentCopies, resumeMinimumBytes: effective.ResumeMinimumBytes);
             transaction = run.Operations.Where(x => x.Stage == TransferStage.Committed).Aggregate(transaction, (current, item) => current.RecordCommitted(item.Path));
             BaselineCommitResult? baselineCommit = null;
             if (_comparison is not null && run.SucceededOperations > 0)
@@ -211,7 +283,8 @@ public partial class MainWindow : Window
             progressDialog.SetRetry(operations, async retryPlan =>
             {
                 var retrySnapshot = await PlanSnapshot.CaptureAsync(retryPlan, _left, _right);
-                return await new SyncExecutorV2().ExecuteAsync(retrySnapshot, _left, _right, new Progress<TransferProgress>(p => progressDialog.Report(p)), CancellationToken.None, effective.VerifyCopies, effective.Versioning, journals: new TaskJournalStore(), maxConcurrentCopies: effective.MaxConcurrentCopies, resumeMinimumBytes: effective.ResumeMinimumBytes);
+                using var retryProgress = new TransferProgressCoalescer(p => progressDialog.Report(p));
+                return await new SyncExecutorV2().ExecuteAsync(retrySnapshot, _left, _right, retryProgress, CancellationToken.None, effective.VerifyCopies, effective.Versioning, journals: new TaskJournalStore(), maxConcurrentCopies: effective.MaxConcurrentCopies, resumeMinimumBytes: effective.ResumeMinimumBytes);
             });
             if (!run.Succeeded)
             {
@@ -304,7 +377,10 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) { errors.Add($"{row.Operation.Path}：{RcloneUiError.Describe(ex, "operation-retry")}"); }
         }
-        Comparison.Items.Refresh(); RefreshSummary();
+        // Only the affected rows changed. Telling each row to re-read its bindings avoids a full
+        // Items.Refresh(), which throws away and rebuilds every realized container in the grid.
+        foreach (var row in affectedRows) row.NotifyAll();
+        RefreshSummary();
         var linkage = linked > 0 ? Tr.Format("Main.LinkedFolderItems", linked) : "";
         Status.Text = errors.Count == 0 ? Tr.Format("Main.OverwriteSet", changed, (keepLeft ? Tr.F("Main.KeepLeft") : Tr.F("Main.KeepRight")), linkage) : Tr.Format("Main.OverwriteChanged", changed, string.Join(" ", errors));
     }
@@ -334,7 +410,7 @@ public partial class MainWindow : Window
         if (row.IsIgnored == ignored) { Status.Text = ignored ? Tr.F("Main.FileIgnored") : Tr.F("Main.FileEnabled"); return; }
         row.IsIgnored = ignored;
         row.Operation.Selected = !ignored;
-        row.Refresh(); Comparison.Items.Refresh(); RefreshSummary();
+        row.Refresh(); row.NotifyAll(); RefreshSummary();
         Status.Text = ignored ? Tr.F("Main.FileTemporarilyIgnored") : Tr.F("Main.FileReenabled");
     }
     private static ComparisonRow? GetRowFromMenu(object sender)
@@ -345,40 +421,60 @@ public partial class MainWindow : Window
     }
 
     // ==== ChangeSummary ============================================================
-    private ChangeSummary BuildSummary()
+    private ChangeSummary BuildSummary() => BuildSummary(out _);
+
+    private ChangeSummary BuildSummary(out int selectedCount)
     {
-        // Selected only — totals reflect the executable subset, not every difference.
-        var copyLeftSelected = _rows.Where(x => x.Selected && x.Operation.Kind is OperationKind.CopyLeftToRight).ToList();
-        var copyRightSelected = _rows.Where(x => x.Selected && x.Operation.Kind is OperationKind.CopyRightToLeft).ToList();
-        var deleteSelected = _rows.Where(x => x.Selected && x.Operation.Kind is OperationKind.DeleteLeft or OperationKind.DeleteRight).ToList();
-
-        long uploadBytes = copyLeftSelected.Sum(x => x.Left?.Fingerprint?.Size ?? 0);
-        long downloadBytes = copyRightSelected.Sum(x => x.Right?.Fingerprint?.Size ?? 0);
-
-        var deleteBytes = deleteSelected.Sum(x => x.Operation.Kind == OperationKind.DeleteLeft ? (x.Left?.Fingerprint?.Size ?? 0) : (x.Right?.Fingerprint?.Size ?? 0));
-        var deleteBytesAnyKnown = deleteSelected.Any(x => x.Operation.Kind == OperationKind.DeleteLeft ? x.Left?.Fingerprint?.Size is not null : x.Right?.Fingerprint?.Size is not null);
-        long? deleteBucket = deleteSelected.Count == 0 ? 0 : (deleteBytesAnyKnown ? (long?)deleteBytes : null);
-
-        // Conflict counting: ignore rows that the user dismissed; size uses the larger known side, "0 B" when there are no conflicts.
-        var conflictRows = _rows.Where(x => x.Operation.IsConflict && !x.IsIgnored && !x.IsFilterExcluded).ToList();
-        long conflictBytes = conflictRows.Sum(x => Math.Max(x.Left?.Fingerprint?.Size ?? 0, x.Right?.Fingerprint?.Size ?? 0));
-        var conflictBucket = new ChangeBucket(conflictRows.Count, conflictBytes);
-
-        // Total: deduplicated operation count and only upload + download transfer bytes.
-        var opsForTotal = _rows.Where(x => x.Selected).Select(x => x.Operation.OperationId).Distinct().Count();
-        var totalBucket = new ChangeBucket(opsForTotal, uploadBytes + downloadBytes);
-
+        // Selected only — totals reflect the executable subset, not every difference. One pass over the rows:
+        // this runs after every toggle, and six separate Where/Sum walks over a large plan allocates six
+        // intermediate lists and reads every row six times.
+        var uploadCount = 0; long uploadBytes = 0;
+        var downloadCount = 0; long downloadBytes = 0;
+        var deleteCount = 0; long deleteBytes = 0; var deleteAnyKnown = false;
+        var conflictCount = 0; long conflictBytes = 0;
+        selectedCount = 0;
+        HashSet<Guid>? selectedOperations = null;
+        foreach (var x in _rows)
+        {
+            if (x.Selected)
+            {
+                selectedCount++;
+                switch (x.Operation.Kind)
+                {
+                    case OperationKind.CopyLeftToRight: uploadCount++; uploadBytes += x.Left?.Fingerprint?.Size ?? 0; break;
+                    case OperationKind.CopyRightToLeft: downloadCount++; downloadBytes += x.Right?.Fingerprint?.Size ?? 0; break;
+                    case OperationKind.DeleteLeft:
+                        deleteCount++;
+                        if (x.Left?.Fingerprint?.Size is { } leftSize) { deleteBytes += leftSize; deleteAnyKnown = true; }
+                        break;
+                    case OperationKind.DeleteRight:
+                        deleteCount++;
+                        if (x.Right?.Fingerprint?.Size is { } rightSize) { deleteBytes += rightSize; deleteAnyKnown = true; }
+                        break;
+                }
+                // Total: deduplicated operation count and only upload + download transfer bytes.
+                selectedOperations ??= new();
+                selectedOperations.Add(x.Operation.OperationId);
+            }
+            // Conflict rows the user dismissed are not counted; size uses the larger known side, "0 B" when none.
+            if (x.Operation.IsConflict && !x.IsIgnored && !x.IsFilterExcluded)
+            {
+                conflictCount++;
+                conflictBytes += Math.Max(x.Left?.Fingerprint?.Size ?? 0, x.Right?.Fingerprint?.Size ?? 0);
+            }
+        }
+        long? deleteBucket = deleteCount == 0 ? 0 : (deleteAnyKnown ? deleteBytes : null);
         return new ChangeSummary(
-            new(copyLeftSelected.Count, uploadBytes),
-            new(copyRightSelected.Count, downloadBytes),
-            new(deleteSelected.Count, deleteBucket),
-            conflictBucket,
-            totalBucket);
+            new(uploadCount, uploadBytes),
+            new(downloadCount, downloadBytes),
+            new(deleteCount, deleteBucket),
+            new(conflictCount, conflictBytes),
+            new(selectedOperations?.Count ?? 0, uploadBytes + downloadBytes));
     }
 
     private void RefreshSummary()
     {
-        var summary = BuildSummary();
+        var summary = BuildSummary(out var selectedCount);
         _lastSummary = summary;
         UploadSummary.Text = Tr.Format("Main.SummaryUpload", summary.Upload.Count);
         UploadSizeSummary.Text = FormatBytes(summary.Upload.Bytes);
@@ -391,7 +487,7 @@ public partial class MainWindow : Window
         TotalSummary.Text = Tr.Format("Main.SummaryTotal", summary.Total.Count);
         TotalSizeSummary.Text = FormatBytes(summary.Total.Bytes);
 
-        SelectedLabel.Text = _rows.Count(x => x.Selected).ToString();
+        SelectedLabel.Text = selectedCount.ToString();
         UpdateSummaryFilterButtons();
         UpdateComparisonEmptyState();
         UpdateActionButtons();
@@ -407,7 +503,8 @@ public partial class MainWindow : Window
         var canRun = new FeatureCapabilityService().Evaluate(profile with { LeftPath = LeftPath?.Text ?? "", RightPath = RightPath?.Text ?? "", Mode = SelectedMode }, _settings).CanRun;
         var hasProfile = ProfileList?.SelectedItem is SyncProfile selectedProfile && !string.IsNullOrWhiteSpace(selectedProfile.Name);
         CompareButton.IsEnabled = canRun && !_closing && !_compareInProgress && !_syncInProgress && hasProfile;
-        var planUsable = _plan is not null && new SyncPlan(_rows.Select(x => x.Operation).ToList()).CanExecute && !_safetySummary.Headline.Contains(Tr.F("Main.KindBlocked"));
+        // Same predicate as SyncPlan.CanExecute, evaluated in place without building a plan copy per refresh.
+        var planUsable = _plan is not null && _rows.Any(x => x.Operation.Selected) && !_rows.Any(x => x.Operation.Selected && x.Operation.IsConflict) && !_safetySummary.Headline.Contains(Tr.F("Main.KindBlocked"));
         SyncButton.IsEnabled = canRun && !_compareInProgress && !_syncInProgress && planUsable;
     }
 
@@ -445,7 +542,7 @@ public partial class MainWindow : Window
         UpdateEndpointHeaders();
         UpdateActionButtons();
     }
-    private void Comparison_CurrentCellChanged(object s, EventArgs e) => Dispatcher.BeginInvoke(RefreshSummary);
+    private void Comparison_CurrentCellChanged(object s, EventArgs e) => QueueSummaryRefresh();
     private void UpdateComparisonEmptyState()
     {
         if (ComparisonEmptyState is null) return;
@@ -506,12 +603,15 @@ public partial class MainWindow : Window
     private async Task LoadProfilesAsync()
     {
         _profiles.Clear(); foreach (var item in await _profileStore.LoadAsync()) _profiles.Add(item);
-        var history = new RunHistoryRepository();
+        // One read of run-history.json for the whole list. Querying per profile re-opened and re-parsed the
+        // same file once for every row.
+        var latestRunByProfile = (await new RunHistoryRepository().QueryAsync())
+            .GroupBy(entry => entry.ProfileId)
+            .ToDictionary(group => group.Key, group => group.First().CompletedUtc);
         for (var index = 0; index < _profiles.Count; index++)
         {
             var profile = _profiles[index];
-            var lastRun = (await history.QueryAsync(profile.Id)).FirstOrDefault();
-            _profiles[index] = profile with { LastRunUtc = lastRun?.CompletedUtc };
+            _profiles[index] = profile with { LastRunUtc = latestRunByProfile.TryGetValue(profile.Id, out var completed) ? completed : null };
         }
         if (_profiles.Count == 0) _profiles.Add(SyncProfile.Create(Tr.F("Main.UnnamedProfile"), "", ""));
         var saved = _profiles.ToList().FindIndex(x => x.Id == _settings.LastSelectedProfileId); ProfileList.SelectedIndex = saved >= 0 ? saved : 0;
@@ -686,7 +786,16 @@ public partial class MainWindow : Window
             Right = new EndpointSnapshot { Endpoint = _right.Profile, Paths = _right.Capabilities.EffectivePaths, StartedUtc = DateTimeOffset.UtcNow, CompletedUtc = DateTimeOffset.UtcNow, Entries = scans[1], ByPath = right },
             Mode = ComparisonMode.TimeAndSize, TimeTolerance = TimeSpan.FromSeconds(effective.TimeToleranceSeconds), Baseline = baseline, Plan = _plan
         };
-        _snapshot = PlanSnapshot.FromComparison(_plan, _comparison); _rows.Clear(); foreach (var op in _plan.Operations) _rows.Add(new(op, left.GetValueOrDefault(op.Path), right.GetValueOrDefault(op.Path), ignoredPaths.Contains(op.Path)));
+        _snapshot = PlanSnapshot.FromComparison(_plan, _comparison);
+        // Build the row objects off the UI thread and swap the collection in one assignment. Filling the bound
+        // ObservableCollection one Add at a time raised one CollectionChanged per row, each re-evaluated against
+        // the live DataGrid — thousands of notifications for a single comparison.
+        var operations = _plan.Operations;
+        var builtRows = await Task.Run(() => operations.Select(op =>
+            new ComparisonRow(op, left.GetValueOrDefault(op.Path), right.GetValueOrDefault(op.Path), ignoredPaths.Contains(op.Path))).ToList());
+        _rows = new ObservableCollection<ComparisonRow>(builtRows);
+        Comparison.ItemsSource = _rows;
+        _rowsView = null;
         ApplyRowFilter();
         RefreshSummary();
         UpdateHeaderForCurrentProfile();
@@ -871,9 +980,34 @@ public partial class MainWindow : Window
         if (_closing) { base.OnClosing(e); return; }
         e.Cancel = true;
         _closing = true;
+        _windowGeometryAtClose = CaptureWindowGeometry();
         _syncCancellation?.Cancel();
         _compareCancellation?.Cancel();
         CloseWhenReadyAsync();
+    }
+
+    /// <summary>
+    /// Records what the user actually sees when the window closes: a maximized window reports its restored
+    /// size, so reopening maximized does not also overwrite the size it restores down to.
+    /// </summary>
+    private (double Width, double Height, bool Maximized) CaptureWindowGeometry()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        var bounds = maximized || WindowState == WindowState.Minimized ? RestoreBounds : new Rect(Left, Top, ActualWidth, ActualHeight);
+        var width = bounds.Width > 0 ? bounds.Width : Width;
+        var height = bounds.Height > 0 ? bounds.Height : Height;
+        return (width, height, maximized);
+    }
+
+    private ApplicationSettings WithWindowGeometry(ApplicationSettings settings)
+    {
+        if (_windowGeometryAtClose is not { } geometry) return settings;
+        return settings with
+        {
+            MainWindowWidth = geometry.Width is >= 800 and <= 10000 ? geometry.Width : null,
+            MainWindowHeight = geometry.Height is >= 500 and <= 10000 ? geometry.Height : null,
+            MainWindowMaximized = geometry.Maximized,
+        };
     }
     private Task<int> CleanupExpiredLocalTemporaryFilesAsync()
     {
@@ -885,7 +1019,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _settings = _settings with { LastSelectedProfileId = (ProfileList.SelectedItem as SyncProfile)?.Id };
+            _settings = WithWindowGeometry(_settings with { LastSelectedProfileId = (ProfileList.SelectedItem as SyncProfile)?.Id });
             await new SettingsStore().SaveAsync(_settings);
             await PersistProfilesAsync();
             await DisposeRcloneAsync();
@@ -897,7 +1031,8 @@ public partial class MainWindow : Window
     {
         Status.Text = Tr.F("Main.ExitingToInstall");
         _closing = true;
-        _settings = _settings with { LastSelectedProfileId = (ProfileList.SelectedItem as SyncProfile)?.Id };
+        _windowGeometryAtClose ??= CaptureWindowGeometry();
+        _settings = WithWindowGeometry(_settings with { LastSelectedProfileId = (ProfileList.SelectedItem as SyncProfile)?.Id });
         await new SettingsStore().SaveAsync(_settings); await PersistProfilesAsync(); await DisposeRcloneAsync(); await App.CurrentApp.ShutdownAsync();
     }
     protected override void OnClosed(EventArgs e) { base.OnClosed(e); }
@@ -1087,5 +1222,7 @@ public sealed class ComparisonRow : INotifyPropertyChanged
         _ => Tr.F("Main.KindUnknown")
     };
     public event PropertyChangedEventHandler? PropertyChanged;
+    /// <summary>Tells WPF that every display projection on this row may have changed (empty property name).</summary>
+    public void NotifyAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) => PropertyChanged?.Invoke(this, new(propertyName));
 }

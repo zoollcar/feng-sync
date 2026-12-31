@@ -300,7 +300,8 @@
                             Padding="10,8" Margin="12,10,12,0" CornerRadius="{StaticResource RadiusMedium}">
                         <ListView x:Name="TransferList" AutomationProperties.AutomationId="LanTransferList"
                                   BorderThickness="0" Background="Transparent" MaxHeight="120"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,3">
@@ -355,7 +356,8 @@
                         <ListView x:Name="ChatList" AutomationProperties.AutomationId="LanChatList"
                                   BorderThickness="0" Background="Transparent"
                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                             <ListView.ItemContainerStyle>
                                 <!-- A chat row is not selectable: the only thing on it anybody clicks is 接收. -->
                                 <Style TargetType="ListViewItem">
@@ -531,7 +533,8 @@
                                    Margin="0,16,0,0"/>
                         <ListView x:Name="HistoryList" AutomationProperties.AutomationId="LanHistoryList"
                                   BorderThickness="0" Background="Transparent" MaxHeight="150"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                             <ListView.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,2">

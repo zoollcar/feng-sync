@@ -56,7 +56,7 @@
             </Border>
         </StackPanel>
 
-        <ListView x:Name="TaskList" Grid.Row="3" AutomationProperties.AutomationId="CloudTransferList" AutomationProperties.Name="{Binding [Transfer.TaskList], Source={l:Lang}}" BorderThickness="0" ContextMenuOpening="TaskList_ContextMenuOpening">
+        <ListView x:Name="TaskList" Grid.Row="3" AutomationProperties.AutomationId="CloudTransferList" AutomationProperties.Name="{Binding [Transfer.TaskList], Source={l:Lang}}" BorderThickness="0" ContextMenuOpening="TaskList_ContextMenuOpening" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="{Binding [Transfer.ColumnTask], Source={l:Lang}}" Width="240" DisplayMemberBinding="{Binding Display}" />

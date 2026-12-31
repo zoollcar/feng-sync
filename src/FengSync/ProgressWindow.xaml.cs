@@ -14,7 +14,7 @@ namespace FengSync;
 
 public partial class ProgressWindow : Window
 {
-    private readonly ObservableCollection<ProgressOperationRow> _rows = [];
+    private readonly RangeObservableCollection<ProgressOperationRow> _rows = [];
     private readonly Dictionary<Guid, ProgressOperationRow> _rowsById = [];
     private readonly Stopwatch _clock = new();
     private readonly DispatcherTimer _refreshTimer;
@@ -36,21 +36,24 @@ public partial class ProgressWindow : Window
         AutoClose.IsChecked = autoClose;
         OperationResults.ItemsSource = _rows;
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        _refreshTimer.Tick += (_, _) => UpdateVisualCounters();
+        _refreshTimer.Tick += (_, _) => UpdateVisualCounters(updateLiveSummary: false);
         Closed += (_, _) => _refreshTimer.Stop();
         BeginRun(operations);
     }
 
     private void BeginRun(IReadOnlyList<SyncOperation> operations)
     {
-        _rows.Clear();
         _rowsById.Clear();
+        var rows = new List<ProgressOperationRow>();
         foreach (var operation in operations.Where(IsExecutable))
         {
             var row = new ProgressOperationRow(operation);
-            _rows.Add(row);
+            rows.Add(row);
             _rowsById.Add(operation.OperationId, row);
         }
+        // One reset notification instead of one per operation: a retry or a large plan used to make the
+        // bound grid process every row twice.
+        _rows.ReplaceAll(rows);
         _total = _rows.Count;
         _copyTotal = _rows.Count(x => x.IsCopy);
         _copyTotalBytes = 0;
@@ -85,25 +88,39 @@ public partial class ProgressWindow : Window
         FileProgress.IsIndeterminate = false;
         StateTitle.Text = Tr.F("Progress.Syncing");
         CurrentFile.Text = Tr.F("Progress.WaitingForTask");
-        UpdateLiveSummary();
+        UpdateVisualCounters(updateLiveSummary: true);
     }
 
     public void Report(TransferProgress progress)
     {
-        CurrentFile.Text = progress.Path;
+        if (!string.Equals(CurrentFile.Text, progress.Path, StringComparison.Ordinal)) CurrentFile.Text = progress.Path;
         if (!_rowsById.TryGetValue(progress.OperationId, out var row)) return;
         row.Update(progress);
-        UpdateVisualCounters();
-        UpdateLiveSummary();
+        UpdateVisualCounters(updateLiveSummary: true);
     }
 
-    private void UpdateVisualCounters()
+    /// <summary>
+    /// Refreshes the aggregate counters in one walk over the rows. Every progress tick asks for these, so
+    /// six separate Count/Sum passes over a large plan are paid per tick; folding them together also lets
+    /// the live summary share the same walk.
+    /// </summary>
+    private void UpdateVisualCounters(bool updateLiveSummary)
     {
-        var completed = _rows.Count(x => x.IsTerminal);
-        var executing = _rows.Count(x => x.IsExecuting);
-        var completedCopies = _rows.Count(x => x.IsCopy && x.Stage == TransferStage.Committed);
-        var bytes = _rows.Where(x => x.IsCopy).Sum(x => x.BytesCompleted);
-        _copyTotalBytes = Math.Max(_copyTotalBytes, _rows.Where(x => x.IsCopy).Sum(x => x.TotalBytes));
+        var completed = 0; var executing = 0; var completedCopies = 0;
+        var failed = 0; var waiting = 0;
+        long bytes = 0; long totalCopyBytes = 0;
+        foreach (var row in _rows)
+        {
+            if (row.IsTerminal) completed++;
+            if (row.IsExecuting) executing++;
+            if (row.Stage == TransferStage.Failed) failed++;
+            if (row.Stage == TransferStage.Pending) waiting++;
+            if (!row.IsCopy) continue;
+            bytes += row.BytesCompleted;
+            totalCopyBytes += row.TotalBytes;
+            if (row.Stage == TransferStage.Committed) completedCopies++;
+        }
+        _copyTotalBytes = Math.Max(_copyTotalBytes, totalCopyBytes);
         FileProgress.Value = Math.Min(completed, _total);
         Counter.Text = $"{completed} / {_total}";
         BytesGraph.Value = Math.Min(completedCopies, _copyTotal);
@@ -121,15 +138,8 @@ public partial class ProgressWindow : Window
         SpeedText.Text = Tr.Format("Progress.SpeedLine", FormatBytes((long)_bytesPerSecond), executing, $"{elapsed:mm\\:ss}")
             + (remaining is { } eta ? Tr.Format("Progress.EtaSuffix", $"{eta:mm\\:ss}") : "");
         if (_result is null && _total > 0 && completed == _total) StateTitle.Text = Tr.F("Progress.FinishingSync");
-    }
-
-    private void UpdateLiveSummary()
-    {
-        var completed = _rows.Count(x => x.IsTerminal);
-        var failed = _rows.Count(x => x.Stage == TransferStage.Failed);
-        var executing = _rows.Count(x => x.IsExecuting);
-        var waiting = _rows.Count(x => x.Stage == TransferStage.Pending);
-        StateDescription.Text = Tr.Format("Progress.LiveSummary", completed, executing, waiting, failed);
+        if (updateLiveSummary)
+            StateDescription.Text = Tr.Format("Progress.LiveSummary", completed, executing, waiting, failed);
     }
 
     public void SetRetry(IReadOnlyList<SyncOperation> originalOperations, Func<SyncPlan, Task<SyncRunResult>> retry)
@@ -152,7 +162,7 @@ public partial class ProgressWindow : Window
         var transferred = _rows.Where(x => x.IsCopy).Sum(x => x.BytesCompleted);
         if (_bytesPerSecond == 0 && transferred > 0)
             _bytesPerSecond = transferred / Math.Max(.001, _clock.Elapsed.TotalSeconds);
-        UpdateVisualCounters();
+        UpdateVisualCounters(updateLiveSummary: false);
         var outcome = RunResultPresentation.OutcomeOf(result, cancelled);
         (StateIcon.Icon, StateIcon.Foreground, StateTitle.Text) = outcome switch
         {
@@ -241,11 +251,22 @@ public sealed class ProgressOperationRow : INotifyPropertyChanged
 
     public void Update(TransferProgress progress)
     {
+        var stageChanged = Stage != progress.Stage;
         Stage = progress.Stage;
-        BytesCompleted = Math.Max(BytesCompleted, progress.BytesCompleted);
-        TotalBytes = Math.Max(TotalBytes, progress.TotalBytes);
-        if (progress.Stage == TransferStage.Failed) Error = Summarize(progress.Error);
-        Notify(nameof(Stage), nameof(StageText), nameof(BytesCompleted), nameof(TotalBytes), nameof(Error), nameof(IsTerminal), nameof(IsExecuting));
+        var bytes = Math.Max(BytesCompleted, progress.BytesCompleted);
+        var bytesChanged = bytes != BytesCompleted;
+        BytesCompleted = bytes;
+        var total = Math.Max(TotalBytes, progress.TotalBytes);
+        var totalChanged = total != TotalBytes;
+        TotalBytes = total;
+        var error = progress.Stage == TransferStage.Failed ? Summarize(progress.Error) : Error;
+        var errorChanged = error != Error;
+        Error = error;
+        if (stageChanged)
+            Notify(nameof(Stage), nameof(StageText), nameof(IsTerminal), nameof(IsExecuting));
+        if (bytesChanged) Notify(nameof(BytesCompleted));
+        if (totalChanged) Notify(nameof(TotalBytes));
+        if (errorChanged) Notify(nameof(Error));
     }
 
     public void Complete(OperationRunResult result)

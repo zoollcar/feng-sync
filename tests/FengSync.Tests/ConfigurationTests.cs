@@ -31,6 +31,17 @@ public sealed class ConfigurationTests
     }
 
     [Fact]
+    public void Validator_bounds_saved_window_geometry_and_accepts_a_missing_one()
+    {
+        Assert.Empty(ConfigurationValidator.Validate(new ApplicationSettings()));
+        Assert.Empty(ConfigurationValidator.Validate(new ApplicationSettings { MainWindowWidth = 1280, MainWindowHeight = 800, MainWindowMaximized = true }));
+        Assert.NotEmpty(ConfigurationValidator.Validate(new ApplicationSettings { MainWindowWidth = 799 }));
+        Assert.NotEmpty(ConfigurationValidator.Validate(new ApplicationSettings { MainWindowWidth = double.NaN }));
+        Assert.NotEmpty(ConfigurationValidator.Validate(new ApplicationSettings { MainWindowHeight = 499 }));
+        Assert.NotEmpty(ConfigurationValidator.Validate(new ApplicationSettings { MainWindowHeight = double.PositiveInfinity }));
+    }
+
+    [Fact]
     public void Effective_settings_merge_profile_overrides_without_mutating_defaults()
     {
         var defaults = new ApplicationSettings { DefaultMaxConcurrentCopies = 4, DefaultVerifyCopies = true, DefaultFilter = new SyncFilter(Exclude: ["*.tmp"]) };

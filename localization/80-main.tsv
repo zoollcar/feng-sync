@@ -201,3 +201,5 @@ Main.TwoWayReadyTitle	双向同步 · 准备比较	Two-way sync · ready to comp
 Main.UnnamedProfile	未命名配置	Unnamed profile
 Main.UnnamedProfileSuffix	未命名配置 	Unnamed profile 
 Main.UpdatedFrom	已从 {0} 更新到 {1}	Updated from {0} to {1}
+Main.CompareTooltip	比较两个端点 (F5)；比较中按 Esc 取消	Compare both endpoints (F5); press Esc while comparing to cancel
+Main.SyncTooltip	执行已选择的变更 (Ctrl+Enter)	Run the selected changes (Ctrl+Enter)
