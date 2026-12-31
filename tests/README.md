@@ -1,8 +1,9 @@
 # Tests
 
-- `FengSync.Tests/` — unit, integration, CLI, endpoint, and protocol tests.
-- `FengSync.UiTests/` — Windows UI Automation tests and their scripts.
-  - `Scripts/Legacy/` contains standalone compatibility scenarios retained for direct use.
+- `FengSync.Tests/` — unit, integration, CLI, endpoint, and protocol tests, grouped by domain: `Lan/`,
+  `Cloud/`, `Rclone/`, `Core/`, `Integration/`, `Update/`, `Release/`, `Guardrails/`, `Mount/`, `SftpServer/`.
+- `FengSync.UiTests/` — Windows UI Automation tests and their scripts, grouped as `Cloud/`, `Lan/`,
+  `Shell/`, `Harness/`; `Scripts/Invoke-UiScenario.ps1` drives the desktop scenarios.
 - `Shared/` — shared test-harness helpers, including pre-run process cleanup.
 - `fixtures/` — versioned profile and input fixtures.
 

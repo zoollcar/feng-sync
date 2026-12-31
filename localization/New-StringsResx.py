@@ -8,7 +8,7 @@ be re-translated without touching the other twenty, and merging them by hand wou
 diff against a thousand-line file. A duplicate key or a missing translation is an error here, not something
 to notice later.
 
-    python scripts/New-StringsResx.py localization src/FengSync/Localization/Strings.resx
+    python localization/New-StringsResx.py localization src/FengSync/Localization/Strings.resx
 
 Run it from the repository root. It rewrites the .resx in place; git shows the result as a normal diff. The
 tables are the source of truth; never edit the .resx directly, because the next run overwrites it.

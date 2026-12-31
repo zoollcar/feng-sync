@@ -18,7 +18,7 @@ so a gap degrades to the text that has always been there rather than to a langua
 Regenerate after editing a table:
 
 ```
-python scripts/New-StringsResx.py localization src/FengSync/Localization/Strings.resx
+python localization/New-StringsResx.py localization src/FengSync/Localization/Strings.resx
 ```
 
 A duplicate key or a missing translation is an error there, not something to notice later. The tables are kept
@@ -64,7 +64,7 @@ A key is an identifier, not a sentence. `Mgr.Browse` and `Mgr.BrowseLocal` are t
   (`yyyy-MM-dd HH:mm:ss`), and anything a machine reads back.
 - **A `const string` that is used as a `case` label or an attribute argument cannot become a method.** Leave it
   and say so in the report.
-- `Tests/FengSync.Tests/LanguageCoverageTests.cs` fails the build on a missing key, an orphan key, a hand-edited
+- `tests/FengSync.Tests/Guardrails/LanguageCoverageTests.cs` fails the build on a missing key, an orphan key, a hand-edited
   `.resx`, and any Chinese literal left in a string in the shell. Comments are exempt — they are documentation
   and stay in the language they were written in.
 
