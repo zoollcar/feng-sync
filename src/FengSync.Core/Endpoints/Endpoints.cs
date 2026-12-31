@@ -130,8 +130,9 @@ public sealed class RcloneRcClient(HttpClient http, Uri baseUri, string user, st
     /// <paramref name="hashTypes"/> are rclone's own lower-case hash names and are deliberately opt-in: a
     /// backend that stores no checksum has to read the whole object to answer one, and each extra name costs
     /// about another pass over it (measured against the bundled v1.75.0 on a 256 MiB object: no hash 0.15 s,
-    /// md5 0.49 s, md5+sha1+sha256 0.86 s). An object that is not there answers <c>null</c> — v1.75.0 reports
-    /// a missing object as an empty <c>item</c> rather than as an error, so "gone" is never an exception.
+    /// md5 0.49 s, md5+sha1+sha256 0.86 s). An object that is not there answers <c>null</c> — v1.76.1 reports
+    /// a missing object as <c>{"item": null}</c> (v1.75.0 sent an empty item) rather than as an error, so
+    /// "gone" is never an exception.
     /// </summary>
     public async Task<RcloneStatEntry?> StatAsync(string fs, string remote, IReadOnlyList<string>? hashTypes, CancellationToken ct = default)
     {
@@ -320,6 +321,10 @@ public sealed class RcloneRcClient(HttpClient http, Uri baseUri, string user, st
     /// This is the only byte-offset read rclone offers: the RC API's copy operations are whole-object
     /// only, and rclone's own copy path restarts every interrupted transfer from zero.
     /// </para>
+    /// <para>
+    /// A range whose start is at or past the object's end is refused with 416 by the bundled v1.76.1
+    /// (v1.75.0 answered an empty 206), so that case returns <see langword="null"/> as well.
+    /// </para>
     /// </summary>
     public async Task<RcloneRangeContent?> OpenRangeAsync(string fs, string remote, long offset, CancellationToken ct = default)
     {
@@ -353,12 +358,12 @@ public sealed class RcloneRcClient(HttpClient http, Uri baseUri, string user, st
     /// The limit is sent as a bounded range rather than applied while reading, because every consumer of this is
     /// a preview-sized read of a file whose size the caller may not know: <c>bytes=0-(maxBytes-1)</c> asks for at
     /// most that many bytes <em>and</em> answers with the object's total, so "too big to show" is recognised
-    /// without pulling the whole object across the loopback first. Measured against the bundled v1.75.0: a range
+    /// without pulling the whole object across the loopback first. Measured against the bundled v1.76.1: a range
     /// whose end is past the end of the object is <strong>clamped</strong> (206 with <c>Content-Range: bytes
-    /// 0-(size-1)/size</c>) and never 416, and a range whose <em>start</em> is past it is answered as a
-    /// successful 206 with an empty body — which is why a caller that has to tell "nothing left to read" from
-    /// "read past the end" cannot do it from these answers alone (the resume path in
-    /// <see cref="RcloneRangeContent"/> is the one that has that problem, and it checks the seam instead).
+    /// 0-(size-1)/size</c>), a 0-byte object answers 200 OK with an empty body, and a range whose <em>start</em>
+    /// is at or past it is refused with 416 (v1.75.0 answered 206 with a malformed range), which is why
+    /// <see cref="OpenRangeAsync"/> returns <see langword="null"/> for that case and the resume path in
+    /// <see cref="RcloneRangeContent"/> checks the seam instead of trusting a status code.
     /// </para>
     /// </summary>
     public async Task<RcloneObjectRead> ReadAsync(string fs, string remote, long maxBytes, CancellationToken ct = default)
@@ -371,11 +376,11 @@ public sealed class RcloneRcClient(HttpClient http, Uri baseUri, string user, st
         if (!response.IsSuccessStatusCode)
             return new RcloneObjectRead(RcloneReadStatus.Failed, [], -1, await ReadRefusalAsync(response, ct).ConfigureAwait(false));
 
-        // Clamped rather than trusted: rclone reports the object's total in Content-Range for a partial answer,
-        // but two measured shapes have no readable range at all — a 0-byte object answers "bytes 0--1/0", and a
-        // range starting past the end answers "bytes 100-53/54" — so the total is derived from what arrived:
-        // fewer bytes than asked for means the object was that size, and exactly as many as asked for means there
-        // is more, which is the answer that must NOT be painted as if it were the whole object.
+        // Derived from what arrived rather than trusted blindly: rclone reports the object's total in
+        // Content-Range for a partial answer (v1.76.1 clamps an end past EOF to 0-(size-1)/size), a 0-byte object
+        // answers 200 OK with an empty body, and a range starting past the end is refused with 416 before this
+        // point. Fewer bytes than asked for means the object was that size, and exactly as many as asked for
+        // means there is more, which is the answer that must NOT be painted as if it were the whole object.
         var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         var total = status == (int)HttpStatusCode.OK
             ? bytes.Length

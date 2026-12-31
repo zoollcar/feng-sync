@@ -8,10 +8,10 @@ namespace FengSync.Tests;
 /// measured rather than assumed. A preview-sized read is the first consumer of these answers, and every rule it
 /// has to follow comes from one of them: the limit is honoured as a range that the cloud <em>clamps</em> instead
 /// of refusing, so "this is bigger than we will show" is recognised from one round trip rather than by pulling
-/// the whole object first; a gone object and a directory are two different answers; and an empty object answers
-/// with a <c>Content-Range</c> no honest parser can read. These run against the real binary through the real
-/// daemon over a local directory behind an <c>alias</c> remote, so no network and no credential is involved —
-/// and a hand-written reply could not prove any of it.
+/// the whole object first; a gone object and a directory are two different answers; an empty object answers
+/// 200 OK with an empty body; and a range starting at or past the end is refused with 416. These run against the
+/// real binary through the real daemon over a local directory behind an <c>alias</c> remote, so no network and no
+/// credential is involved — and a hand-written reply could not prove any of it.
 /// </summary>
 public sealed class RcloneServeReadFactTests : IAsyncLifetime
 {
@@ -56,9 +56,9 @@ public sealed class RcloneServeReadFactTests : IAsyncLifetime
     [Fact]
     public async Task A_limit_wider_than_the_object_is_clamped_by_the_cloud_instead_of_refused()
     {
-        // The whole design of a bounded read rests on this: asking for a megabyte of a 54-byte object is not an
-        // error. rclone answers 206 with "bytes 0-53/54" — measured — rather than 416, so the caller does not
-        // have to know the size before it asks.
+        // The whole design of a bounded read rests on this: asking for a megabyte of a 34-byte object is not an
+        // error. rclone answers 206 with "bytes 0-33/34" — measured against v1.76.1 — rather than 416, so the
+        // caller does not have to know the size before it asks.
         var read = await Client.ReadAsync("probe:", "note.txt", 1 << 20);
         var sameAgain = await Client.ReadAsync("probe:", "note.txt", Note.Length);
 
@@ -86,9 +86,9 @@ public sealed class RcloneServeReadFactTests : IAsyncLifetime
     {
         var read = await Client.ReadAsync("probe:", "empty.bin", 1 << 20);
 
-        // Measured: a 0-byte object answers 206 with an empty body and a Content-Range of "bytes 0--1/0", which
-        // is not a range any parser should be trusted to read. The caller therefore has to treat an empty read as
-        // an empty object, and a preview that decodes bytes has to refuse this one in its own words.
+        // Measured on v1.76.1: a 0-byte object answers 200 OK with an empty body (v1.75.0 answered 206 with a
+        // Content-Range of "bytes 0--1/0"). The caller therefore treats an empty response as an empty object, and
+        // a preview that decodes bytes has to refuse this one in its own words.
         Assert.Equal(RcloneReadStatus.Read, read.Status);
         Assert.Empty(read.Bytes);
         Assert.Equal(0, read.Total);
@@ -132,22 +132,22 @@ public sealed class RcloneServeReadFactTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_offset_past_the_end_reads_as_nothing_and_gives_no_total_to_trust()
+    public async Task An_offset_at_or_past_the_end_is_refused_and_yields_no_content()
     {
-        // Measured: bytes=100-200 on a 54-byte object answers 206 with an empty body and a Content-Range of
-        // "bytes 100-53/54" — a range whose end is below its start, which no header parser is obliged to read.
-        // So the caller gets neither an error nor a usable total. A resume at a stale offset therefore cannot tell
-        // "the object ends here" from "the object shrank under me" out of this answer, which is exactly why the
-        // resume path compares the bytes across the seam instead of trusting a status code or a header.
-        var content = await Client.OpenRangeAsync("probe:", "note.txt", 100);
+        // Measured on v1.76.1: bytes=100- on a 34-byte object answers 416 with Content-Range "bytes */34"
+        // (v1.75.0 answered an empty 206 whose end was below its start). OpenRangeAsync reports that as no
+        // content, so a resume at a stale or complete offset falls back to reading from zero instead of
+        // appending from a range the daemon refused.
+        var pastEnd = await Client.OpenRangeAsync("probe:", "note.txt", 100);
+        var atEnd = await Client.OpenRangeAsync("probe:", "note.txt", Note.Length);
 
-        Assert.NotNull(content);
-        using (content)
-        {
-            var bytes = new byte[64];
-            Assert.Equal(0, await content.Content.ReadAsync(bytes));
-            Assert.Equal(-1, content.Length);
-        }
+        Assert.Null(pastEnd);
+        Assert.Null(atEnd);
+        // One byte before the end is still the boundary that succeeds: the last byte comes back as a 206
+        // whose Content-Range names the object's full size.
+        using var last = await Client.OpenRangeAsync("probe:", "note.txt", Note.Length - 1);
+        Assert.NotNull(last);
+        Assert.Equal(Note.Length, last!.Length);
     }
 
     [Fact]
