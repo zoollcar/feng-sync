@@ -114,7 +114,7 @@ public sealed class PrivateDesktopHarnessTests
 
         foreach (var window in new[]
         {
-            new[] { "src", "FengSync", "MainWindow.xaml.cs" },
+            new[] { "src", "FengSync", "Views", "MainWindow.xaml.cs" },
             new[] { "src", "FengSync", "Views", "CloudTransferWindow.xaml.cs" },
         })
         {
