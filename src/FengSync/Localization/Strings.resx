@@ -1292,9 +1292,6 @@ Rclone：MIT License</value>
   <data name="Main.Cloud" xml:space="preserve">
     <value>云端</value>
   </data>
-  <data name="Main.CloudManagement" xml:space="preserve">
-    <value>云盘管理</value>
-  </data>
   <data name="Main.CloudNotStarted" xml:space="preserve">
     <value>云端连接未启动。</value>
   </data>
@@ -1498,9 +1495,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Main.KindUpload" xml:space="preserve">
     <value>上传</value>
-  </data>
-  <data name="Main.LanTransfer" xml:space="preserve">
-    <value>局域网快传</value>
   </data>
   <data name="Main.LastRun" xml:space="preserve">
     <value>上次运行 · {0:yyyy-MM-dd HH:mm}</value>

@@ -7,7 +7,7 @@ namespace FengSync.Core.Configuration;
 /// </summary>
 /// <remarks>
 /// Lives in Core rather than in either shell because the value has to reach the rclone child the same way
-/// from every entry point: FengSync.exe and DriveHub.exe each own a daemon, and a future CLI would too.
+/// from every entry point: FengSync.exe and FengDriver.exe each own a daemon, and a future CLI would too.
 /// </remarks>
 public static class RcloneProxySettings
 {

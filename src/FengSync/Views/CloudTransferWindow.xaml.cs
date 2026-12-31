@@ -170,7 +170,7 @@ public partial class CloudTransferWindow : Window
     {
         try
         {
-            // The window is also reachable from DriveHub, which has no main window to push settings onto the
+            // The window is also reachable from FengDriver, which has no main window to push settings onto the
             // shared queue, so the queue is configured from here too. Assigning the values twice is harmless.
             var settings = (await new SettingsStore().LoadAsync()).Settings;
             CloudTransferPolicy.Apply(_queue, settings);

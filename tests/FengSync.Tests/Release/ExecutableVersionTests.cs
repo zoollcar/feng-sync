@@ -21,7 +21,7 @@ public sealed class ExecutableVersionTests
 
         // A guard that silently matches nothing would pass forever, so pin the inventory it must cover.
         var discovered = projects.Select(x => x.RelativePath).ToArray();
-        foreach (var expected in new[] { "src/FengSync/FengSync.csproj", "src/FengSync.Cli/FengSync.Cli.csproj", "src/FengSync.DriveHub/FengSync.DriveHub.csproj", "src/FengSync.Updater/FengSync.Updater.csproj" })
+        foreach (var expected in new[] { "src/FengSync/FengSync.csproj", "src/FengSync.Cli/FengSync.Cli.csproj", "src/FengSync.FengDriver/FengSync.FengDriver.csproj", "src/FengSync.FengLan/FengSync.FengLan.csproj", "src/FengSync.Updater/FengSync.Updater.csproj" })
             Assert.Contains(expected, discovered);
 
         var missing = projects

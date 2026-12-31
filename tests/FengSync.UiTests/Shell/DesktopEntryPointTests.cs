@@ -9,41 +9,61 @@ using Xunit;
 namespace FengSync.UiTests;
 
 /// <summary>
-/// The desktop product ships two executable entry points in one folder: FengSync (the main shell) and
-/// DriveHub (the standalone cloud drive manager). These tests pin the two things that rot silently when
-/// a second entry point is introduced — that the build really emits DriveHub.exe next to FengSync.exe,
-/// and that the shared cloud manager window can be hosted by a shell that is not the main <c>App</c>.
+/// The desktop product ships three executable entry points in one folder: FengSync (file synchronization),
+/// FengDriver (standalone cloud drive manager) and FengLan (standalone LAN transfer window). These tests pin
+/// the things that rot silently when entry points are split or renamed — that the build really emits every
+/// exe next to FengSync.exe, and that shared windows are hosted by shells that are not the main <c>App</c>.
 /// </summary>
 [Collection(ProcessWideStateCollection.Name)]
-public sealed class DriveHubEntryPointTests
+public sealed class DesktopEntryPointTests
 {
     [Fact]
-    public void The_build_emits_the_DriveHub_entry_point_alongside_the_main_shell()
+    public void The_build_emits_all_entry_points_alongside_the_main_shell()
     {
         var testFolder = new DirectoryInfo(
             AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         // A release folder entry point must be launchable from one folder: the exe, its assembly and its
         // runtime config. A missing runtimeconfig.json is the classic "works in the IDE, not from the zip".
-        foreach (var required in new[] { "FengSync.exe", "DriveHub.exe", "DriveHub.dll", "DriveHub.runtimeconfig.json" })
+        var requiredFiles = new[]
+        {
+            "FengSync.exe",
+            "FengDriver.exe", "FengDriver.dll", "FengDriver.runtimeconfig.json",
+            "FengLan.exe", "FengLan.dll", "FengLan.runtimeconfig.json"
+        };
+        foreach (var required in requiredFiles)
             Assert.True(File.Exists(Path.Combine(testFolder.FullName, required)), $"构建输出缺少 {required}：{testFolder.FullName}");
 
-        // DriveHub is also copied beside the main shell, which is the layout inside the release zip.
+        // Both standalone entry points are also copied beside the main shell, which is the release zip layout.
         var shellFolder = MainShellOutputFolder(testFolder);
-        Assert.True(File.Exists(Path.Combine(shellFolder, "FengSync.exe")), $"主程序输出目录缺少 FengSync.exe：{shellFolder}");
-        Assert.True(File.Exists(Path.Combine(shellFolder, "DriveHub.exe")), $"主程序输出目录缺少 DriveHub.exe：{shellFolder}");
+        foreach (var required in requiredFiles)
+            Assert.True(File.Exists(Path.Combine(shellFolder, required)), $"主程序输出目录缺少 {required}：{shellFolder}");
     }
 
     [Fact]
-    public void Both_shells_install_the_same_application_services()
+    public void All_shells_install_the_same_application_services()
     {
-        // The main shell and the standalone entry point must satisfy the same host contract; that shared
-        // contract is what lets RemoteEndpointManagerWindow run under either one.
+        // The main shell and the standalone entry points must satisfy the same host contract; that shared
+        // contract is what lets shared windows run under any of them without casting to the main App.
         Assert.True(typeof(IAppServiceHost).IsAssignableFrom(typeof(App)), "主程序 App 必须实现 IAppServiceHost。");
 
-        var driveHub = typeof(FengSync.DriveHub.DriveHubApp);
-        Assert.True(typeof(Application).IsAssignableFrom(driveHub), "DriveHub 入口必须是一个 WPF Application。");
-        Assert.True(typeof(IAppServiceHost).IsAssignableFrom(driveHub), "DriveHub 入口必须自己安装 IAppServiceHost。");
+        var driver = typeof(FengSync.FengDriver.FengDriverApp);
+        Assert.True(typeof(Application).IsAssignableFrom(driver), "FengDriver 入口必须是一个 WPF Application。");
+        Assert.True(typeof(IAppServiceHost).IsAssignableFrom(driver), "FengDriver 入口必须自己安装 IAppServiceHost。");
+
+        var lan = typeof(FengSync.FengLan.FengLanApp);
+        Assert.True(typeof(Application).IsAssignableFrom(lan), "FengLan 入口必须是一个 WPF Application。");
+        Assert.True(typeof(IAppServiceHost).IsAssignableFrom(lan), "FengLan 入口必须自己安装 IAppServiceHost。");
+        Assert.True(typeof(ILanTransferShell).IsAssignableFrom(lan), "FengLan 入口必须接管局域网快传窗口的生命周期。");
+    }
+
+    [Fact]
+    public void The_sync_shell_no_longer_links_to_the_separate_programs()
+    {
+        var mainWindow = Path.Combine(RepositoryRoot(), "src", "FengSync", "Views", "MainWindow.xaml");
+        var xaml = File.ReadAllText(mainWindow);
+        Assert.DoesNotContain("AutomationProperties.AutomationId=\"RemoteEndpointsButton\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("AutomationProperties.AutomationId=\"LanTransferButton\"", xaml, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,7 +108,7 @@ public sealed class DriveHubEntryPointTests
 
     /// <summary>
     /// A shell host without a WPF Application or an rclone daemon: the rclone host is only started on
-    /// first use, so this stands in for DriveHub without spawning any process.
+    /// first use, so this stands in for FengDriver/FengLan without spawning any process.
     /// </summary>
     private sealed class StubShell : IAppServiceHost
     {
@@ -109,11 +129,20 @@ public sealed class DriveHubEntryPointTests
     /// <summary>The main shell's own output folder: <c>src/FengSync/bin/&lt;configuration&gt;/&lt;tfm&gt;</c>.</summary>
     private static string MainShellOutputFolder(DirectoryInfo testFolder)
     {
-        for (var directory = testFolder; directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "FengSync.sln")))
-                return Path.Combine(directory.FullName, "src", "FengSync", "bin", testFolder.Parent!.Name, testFolder.Name);
+        var root = new DirectoryInfo(RepositoryRoot());
+        var outputRoot = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return Path.Combine(root.FullName, "src", "FengSync", "bin", outputRoot.Parent!.Name, outputRoot.Name);
+    }
 
-        throw new DirectoryNotFoundException($"未能从 {testFolder.FullName} 向上定位 FengSync.sln，无法确定主程序输出目录。");
+    private static string RepositoryRoot()
+    {
+        foreach (var startDirectory in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
+                if (File.Exists(Path.Combine(directory.FullName, "FengSync.sln")))
+                    return directory.FullName;
+        }
+        throw new DirectoryNotFoundException($"未能定位 FengSync.sln：{AppContext.BaseDirectory}");
     }
 
     /// <summary>
@@ -134,7 +163,7 @@ public sealed class DriveHubEntryPointTests
 
     private static string NewDirectory()
     {
-        var path = Path.Combine(Path.GetTempPath(), "fengsync-drivehub-tests", Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(Path.GetTempPath(), "fengsync-entrypoint-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }

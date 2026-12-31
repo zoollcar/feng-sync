@@ -1,4 +1,4 @@
-<Application x:Class="FengSync.DriveHub.DriveHubApp"
+<Application x:Class="FengSync.FengDriver.FengDriverApp"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     ThemeMode="System">

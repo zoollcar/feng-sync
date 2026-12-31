@@ -9,7 +9,7 @@ namespace FengSync.Services;
 /// </summary>
 /// <remarks>
 /// 做成静态事件而不是让云盘管理窗去 <c>Application.Current</c> 上找主窗口：那条 cast 正是
-/// <c>AppServices</c> 存在的原因（两个外壳共用这些窗），而 DriveHub 这个外壳**根本没有**主窗口。
+/// <c>AppServices</c> 存在的原因（两个外壳共用这些窗），而 FengDriver 这个外壳**根本没有**主窗口。
 /// 没人订阅就只是一次没人听的通知，两种情况都不需要这一层做判断。
 /// </remarks>
 public static class SyncProfileNotifier

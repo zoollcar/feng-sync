@@ -65,7 +65,7 @@ public partial class LanTransferWindow : Window
     private const long FinishedLingerMs = 5000;
 
     private readonly LanTransferDependencies _deps;
-    private readonly App? _shell;
+    private readonly ILanTransferShell? _shell;
 
     /// <summary>
     /// What this machine knows the room said — in memory, and gone when this window is.
@@ -165,8 +165,11 @@ public partial class LanTransferWindow : Window
     // a choice nobody made and overwrite the sentence the user was reading.
     private bool _restoringToggle;
 
+    /// <summary>Opens the standalone FengLan window, or raises the one already open in this process.</summary>
+    public static LanTransferWindow Show(ILanTransferShell shell) => ShowOrActivate(null, shell);
+
     /// <summary>Opens the one window this shell can have, or raises the one already open.</summary>
-    internal static void ShowOrActivate(Window owner, App shell, LanTransferDependencies? dependencies = null)
+    internal static LanTransferWindow ShowOrActivate(Window? owner, ILanTransferShell shell, LanTransferDependencies? dependencies = null)
     {
         // Non-modal and singleton by type: a second listener would compete for the port the firewall rule
         // names, and a modal window would freeze the shell for as long as a phone is deciding what to send.
@@ -174,15 +177,19 @@ public partial class LanTransferWindow : Window
         {
             if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
             existing.Activate();
-            return;
+            return existing;
         }
 
-        new LanTransferWindow(dependencies, shell) { Owner = owner }.Show();
+        var window = new LanTransferWindow(dependencies, shell);
+        if (owner is not null) window.Owner = owner;
+        else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        window.Show();
+        return window;
     }
 
     public LanTransferWindow() : this(null, null) { }
 
-    internal LanTransferWindow(LanTransferDependencies? dependencies, App? shell = null)
+    internal LanTransferWindow(LanTransferDependencies? dependencies, ILanTransferShell? shell = null)
     {
         _deps = dependencies ?? new LanTransferDependencies();
         _shell = shell;
@@ -299,7 +306,7 @@ public partial class LanTransferWindow : Window
     /// because the window's own close and the application's shutdown both call it and neither may make the other
     /// throw.
     /// </summary>
-    internal Task ShutdownAsync()
+    public Task ShutdownAsync()
     {
         lock (_gate)
         {

@@ -80,7 +80,7 @@ public sealed class RcloneProxySettingsTests
     public void Every_shell_that_owns_an_rclone_daemon_attaches_the_proxy_provider()
     {
         // The provider is the only thing that connects the setting to the daemon, and it has to be set once
-        // per process: FengSync.exe and DriveHub.exe each own a daemon, and neither runs the other's App.
+        // per process: FengSync.exe and FengDriver.exe each own a daemon, and neither runs the other's App.
         // Constructing either one here is impossible (WPF allows a single Application per AppDomain), so the
         // wiring is checked at the source, the same way the WPF design-system guardrails are.
         var shells = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src"), "App.xaml.cs", SearchOption.AllDirectories)

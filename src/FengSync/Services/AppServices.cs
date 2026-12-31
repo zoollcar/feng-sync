@@ -6,12 +6,12 @@ namespace FengSync.Services;
 
 /// <summary>
 /// The application-owned services every Feng Sync shell needs. The main shell (<see cref="App"/>) and
-/// the standalone DriveHub entry point each install one, so windows and services never cast
+/// the standalone FengDriver entry point each install one, so windows and services never cast
 /// <c>Application.Current</c> to a concrete shell type — that cast is what previously tied the cloud
 /// manager window to the main executable.
 /// </summary>
 /// <remarks>
-/// Deliberately excludes shell-specific services such as the SFTP server: DriveHub must not compete with
+/// Deliberately excludes shell-specific services such as the SFTP server: FengDriver must not compete with
 /// the main shell for the same listen port, so it neither owns nor starts one.
 /// </remarks>
 public interface IAppServiceHost

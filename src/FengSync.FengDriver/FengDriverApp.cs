@@ -7,27 +7,26 @@ using FengSync.Localization;
 using FengSync.Services;
 using FengSync.Views;
 
-namespace FengSync.DriveHub;
+namespace FengSync.FengDriver;
 
 /// <summary>
-/// Standalone DriveHub entry point: the same cloud drive management window the main shell exposes under
-/// 工具 → 云盘管理, packaged as its own executable so the release folder offers more than one entry.
-/// It installs its own <see cref="IAppServiceHost"/>, so the shared windows never depend on the main
-/// shell's <c>App</c> type.
+/// Standalone FengDriver entry point: the cloud drive management window, packaged as its own executable
+/// so the release folder and Start Menu offer one entry per main workflow. It installs its own
+/// <see cref="IAppServiceHost"/>, so the shared windows never depend on the main shell's <c>App</c> type.
 /// </summary>
-public partial class DriveHubApp : Application, IAppServiceHost
+public partial class FengDriverApp : Application, IAppServiceHost
 {
     private readonly RcloneLifecycleHost _rcloneLifecycle = new();
     private readonly RcloneMountService _mountService;
     private readonly CloudTransferQueue _cloudTransfers = new(history: new CloudTransferHistoryRepository());
     private int _shutdownStarted;
 
-    public DriveHubApp()
+    public FengDriverApp()
     {
-        // DriveHub owns its own daemon, so it needs its own proxy hook: the main shell's App never runs
+        // FengDriver owns its own daemon, so it needs its own proxy hook: the main shell's App never runs
         // in this process, and without this the standalone entry would silently ignore the setting.
         _rcloneLifecycle.ProxyOptionsProvider = RcloneProxySettings.LoadAsync;
-        // DriveHub owns its own daemon, so it needs its own record store: a mount started here is remembered
+        // FengDriver owns its own daemon, so it needs its own record store: a mount started here is remembered
         // here, and this entry point has to be able to put its own mounts back without the main shell running.
         _mountService = new RcloneMountService(_rcloneLifecycle, records: new MountRecordStore());
         // Before OnStartup: the window reads AppServices.Current while its own constructor runs.
@@ -43,11 +42,16 @@ public partial class DriveHubApp : Application, IAppServiceHost
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Same software-rendering fallback as the main shell; UI automation captures windows on a private desktop.
+        System.Windows.Media.RenderOptions.ProcessRenderMode =
+            Environment.GetEnvironmentVariable("FENGSYNC_FORCE_SOFTWARE_RENDERING") == "1"
+                ? System.Windows.Interop.RenderMode.SoftwareOnly
+                : System.Windows.Interop.RenderMode.Default;
         // Same two steps as the main shell, and for the same reason: before the window exists.
         AppLanguageStartup.RegisterWindowLanguage();
         AppLanguageStartup.ApplySavedLanguage();
         base.OnStartup(e);
-        var window = new RemoteEndpointManagerWindow { Title = "DriveHub — 云盘管理" };
+        var window = new RemoteEndpointManagerWindow { Title = "FengDriver — 云盘管理" };
         MainWindow = window;
         window.Closed += async (_, _) => { await CleanupAsync(); Shutdown(); };
         window.Show();
@@ -68,7 +72,7 @@ public partial class DriveHubApp : Application, IAppServiceHost
             var plan = MountRecovery.Plan(records, live.Select(mount => mount.MountPoint).ToList(), WinFspDetector.Detect().Installed);
             var outcome = await MountRestore.RunAsync(_mountService, plan, automaticOnly: true);
             if (outcome.Restored > 0 || outcome.Failed > 0)
-                Trace.TraceInformation("DriveHub restored {0} auto-mount(s), {1} failed.", outcome.Restored, outcome.Failed);
+                Trace.TraceInformation("FengDriver restored {0} auto-mount(s), {1} failed.", outcome.Restored, outcome.Failed);
             foreach (var failure in outcome.Failures) Trace.TraceWarning("Auto-mount failed: {0}", failure);
         }
         catch (Exception ex) { Trace.TraceError("Unable to restore remembered mounts: " + ex); }
@@ -88,12 +92,12 @@ public partial class DriveHubApp : Application, IAppServiceHost
             if (!result.AllStopped)
             {
                 var detail = string.Join("; ", result.Failures.Select(f => $"{f.MountPoint}（PID {f.Pid}）：{f.Reason}"));
-                Trace.TraceWarning("DriveHub-owned mounts were not fully stopped during shutdown: " + detail);
+                Trace.TraceWarning("FengDriver-owned mounts were not fully stopped during shutdown: " + detail);
             }
         }
-        catch (Exception ex) { Trace.TraceError("Unable to stop DriveHub mounts during shutdown: " + ex); }
+        catch (Exception ex) { Trace.TraceError("Unable to stop FengDriver mounts during shutdown: " + ex); }
         try { await _rcloneLifecycle.DisposeAsync(); }
-        catch (Exception ex) { Trace.TraceError("Unable to stop the rclone daemon during DriveHub shutdown: " + ex); }
+        catch (Exception ex) { Trace.TraceError("Unable to stop the rclone daemon during FengDriver shutdown: " + ex); }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -105,7 +109,7 @@ public partial class DriveHubApp : Application, IAppServiceHost
             if (Volatile.Read(ref _shutdownStarted) == 0)
             {
                 try { _mountService.StopAllFengSyncMountsAsync().GetAwaiter().GetResult(); }
-                catch (Exception ex) { Trace.TraceError("Unable to stop DriveHub mounts during final exit: " + ex); }
+                catch (Exception ex) { Trace.TraceError("Unable to stop FengDriver mounts during final exit: " + ex); }
                 try { _rcloneLifecycle.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
                 catch (Exception ex) { Trace.TraceError("Unable to stop the rclone daemon during final exit: " + ex); }
             }

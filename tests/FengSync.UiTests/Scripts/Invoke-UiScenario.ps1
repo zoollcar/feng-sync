@@ -958,6 +958,38 @@ function Stop-App {
   }
   finally { $p.Dispose() }
 }
+function Start-FengDriver {
+  $driverPath = Join-Path (Split-Path $AppPath) 'FengDriver.exe'
+  if (-not (Test-Path -LiteralPath $driverPath -PathType Leaf)) { throw "Standalone FengDriver entry point was not found: $driverPath" }
+  $start = [Diagnostics.ProcessStartInfo]::new($driverPath); $start.UseShellExecute = $false; $start.Arguments = "--fengsync-test-run-id $stamp"
+  $start.EnvironmentVariables['FENGSYNC_DATA_DIR'] = $appData
+  $start.EnvironmentVariables['FENGSYNC_DISABLE_UPDATE_CHECK'] = '1'
+  $start.EnvironmentVariables['FENGSYNC_FORCE_SOFTWARE_RENDERING'] = '1'
+  $p = [Diagnostics.Process]::Start($start)
+  $script:cloudProcess = $p
+  $script:previousProcess = $script:process
+  $script:process = $p
+  $script:mainWindowHandle = [IntPtr]::Zero
+  $manager = Wait-Until {
+    try { Find-AppWindow { param($window) $window.Current.AutomationId -eq 'RemoteEndpointManagerWindow' } } catch { $null }
+  } 'FengDriver main window did not become ready' 30
+  return @($p, $manager)
+}
+function Stop-FengDriver {
+  param($p, $restoreProcess)
+  $script:mainWindowHandle = [IntPtr]::Zero
+  if ($p) {
+    try {
+      if (-not $p.HasExited) {
+        try { $p.Kill($true) } catch { & taskkill.exe /PID $p.Id /T /F *> $null }
+        [void]$p.WaitForExit(10000)
+      }
+    } finally { $p.Dispose() }
+  }
+  $script:cloudProcess = $null
+  $script:process = if ($restoreProcess) { $restoreProcess } else { $script:previousProcess }
+  $script:previousProcess = $null
+}
 function Assert-File { param([string]$path, [string]$content); if (-not (Test-Path -LiteralPath $path)) { throw "Expected file not found: $path" }; $actual = [IO.File]::ReadAllText($path); if ($actual -ne $content) { throw "Unexpected content in $path. Expected: $content. Actual: $actual" }; Write-Output "File assertion passed: $path; content: $actual" }
 function Capture-Element {
   param(
@@ -1071,8 +1103,9 @@ function Assert-VisualMatrixGeometry { param($main, [string]$label)
   }
 }
 function New-R2EndpointThroughUi { param($main, [string]$remoteName, [string]$bucketPath, [string]$accountId, [string]$accessKeyId, [string]$secretAccessKey)
-  Click (Find-Id $main 'RemoteEndpointsButton')
-  $manager = Find-WindowById 'RemoteEndpointManagerWindow' 30
+  $mainProcess = $script:process
+  $driverLaunch = Start-FengDriver
+  $manager = $driverLaunch[1]
   Click (Find-Name $manager '新建云盘端点')
   $editor = Find-WindowById 'CloudEndpointEditorWindow' 30
   $service = Find-Id $editor 'CloudServiceType'; $expand = $null
@@ -1099,10 +1132,12 @@ function New-R2EndpointThroughUi { param($main, [string]$remoteName, [string]$bu
   Wait-Until { try { (Find-Name $manager '.fengsync-fixture-anchor' 2).Current.Name -eq '.fengsync-fixture-anchor' } catch { $false } } 'Cloud file manager did not browse the R2 prefix created for this test.' 60 | Out-Null
   Capture-Element $manager 'remote-file-manager-r2.png' 'remote-file-manager' 'Cloudflare R2 isolated prefix listing'
   Close-Window $manager
+  Wait-Until { try { $null -eq (Find-AppWindow { param($window) $window.Current.AutomationId -eq 'RemoteEndpointManagerWindow' }) } catch { $false } } 'The FengDriver window did not close.' 30 | Out-Null
+  Stop-FengDriver $driverLaunch[0] $mainProcess
   return "s3://$remoteName/$bucketPath"
 }
 
-$process = $null; $server = $null; $remoteCleanup = $null; $sftpUri = $null; $driveUri = $null; $driveChild = $null; $r2Uri = $null; $r2Child = $null; $passed = $false
+$process = $null; $server = $null; $remoteCleanup = $null; $sftpUri = $null; $driveUri = $null; $driveChild = $null; $r2Uri = $null; $r2Child = $null; $passed = $false; $script:cloudProcess = $null; $script:previousProcess = $null
 try {
   if ($Scenario -in @('sftp-to-local', 'sftp-ui')) {
     $fixture = Join-Path $root 'sftp'; $share = Join-Path $fixture 'share'
@@ -1385,9 +1420,10 @@ try {
     }
     'sftp-ui' {
       $remoteName = 'ui_sftp_' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
-      # Cloud endpoint manager is now a top-level sidebar button rather than a Tools menu entry.
-      Click (Find-Id $main 'RemoteEndpointsButton')
-      $manager = Find-WindowById 'RemoteEndpointManagerWindow' 30
+      # Cloud endpoint manager is the standalone FengDriver entry point, not a link inside the sync shell.
+      $mainProcess = $script:process
+      $driverLaunch = Start-FengDriver
+      $manager = $driverLaunch[1]
       Capture-Element $manager 'remote-endpoint-manager.png' 'remote-endpoints' 'remote endpoint manager'
       Click (Find-Name $manager '新建云盘端点')
       $editor = Wait-Until { try { Find-AppWindow { param($window) $window.Current.Name -like '*新建云端*' } } catch { $null } } 'Cloud editor did not appear' 30
@@ -1635,6 +1671,9 @@ try {
       Close-Window $organize
       Assert-NoUiFailure 'organize-endpoint' | Out-Null
       Close-Window $manager
+      Wait-Until { try { $null -eq (Find-AppWindow { param($window) $window.Current.AutomationId -eq 'RemoteEndpointManagerWindow' }) } catch { $false } } 'The FengDriver window did not close.' 30 | Out-Null
+      Stop-FengDriver $driverLaunch[0] $mainProcess
+      $main = Get-LiveMain
       # Build the sftp:// URI directly so the test does not depend on the manager's browse workflow. It uses
       # the renamed endpoint, so a rename that left the credentials behind fails here too.
       $upload = Join-Path $root 'ui-upload'; New-Item -ItemType Directory -Force -Path $upload | Out-Null; [IO.File]::WriteAllText((Join-Path $upload 'created-through-ui.txt'), 'endpoint-ui-proof')
@@ -1677,8 +1716,9 @@ try {
       # cancellation and 断点续传, and it is reachable from the real shell without any credential:
       # the cloud manager opens with no endpoints configured. This pins the wiring the two windows
       # depend on, which no other scenario touches.
-      Click (Find-Id $main 'RemoteEndpointsButton')
-      $manager = Find-WindowById 'RemoteEndpointManagerWindow' 30
+      $mainProcess = $script:process
+      $driverLaunch = Start-FengDriver
+      $manager = $driverLaunch[1]
       # The manager reports aggregate transfer progress, so its bar must exist before anything is queued.
       if (-not (Find-Name $manager '文件传输进度' 10)) { throw 'The cloud manager did not expose its transfer progress bar.' }
       Capture-Element $manager 'cloud-manager-empty.png' 'cloud-manager' 'cloud manager before any endpoint exists'
@@ -1699,6 +1739,7 @@ try {
       Wait-Until { $null -eq (Find-AppWindow { param($window) $window.Current.AutomationId -eq 'CloudTransferWindow' }) } 'The transfer window did not close.' 30 | Out-Null
       Close-Window $manager
       Wait-Until { $null -eq (Find-AppWindow { param($window) $window.Current.AutomationId -eq 'RemoteEndpointManagerWindow' }) } 'The cloud manager did not close.' 30 | Out-Null
+      Stop-FengDriver $driverLaunch[0] $mainProcess
     }
     'batch-run' {
       $left = Join-Path $root 'batch-left'; $right = Join-Path $root 'batch-right'; New-Item -ItemType Directory -Force -Path @($left, $right) | Out-Null
@@ -1956,6 +1997,7 @@ finally {
   $manifestPath = Join-Path $artifacts 'screenshots.json'
   [IO.File]::WriteAllText($manifestPath, ($screenshotManifest | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
   Stop-App $process
+  if ($script:cloudProcess) { Stop-App $script:cloudProcess; $script:cloudProcess = $null }
   Write-HarnessTrace "Cleaning up scenario: $Scenario"
   if ($remoteCleanup) {
     try {

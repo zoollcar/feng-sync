@@ -1292,9 +1292,6 @@ Save anyway?</value>
   <data name="Main.Cloud" xml:space="preserve">
     <value>Cloud</value>
   </data>
-  <data name="Main.CloudManagement" xml:space="preserve">
-    <value>Cloud management</value>
-  </data>
   <data name="Main.CloudNotStarted" xml:space="preserve">
     <value>The cloud connection has not been started.</value>
   </data>
@@ -1498,9 +1495,6 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   </data>
   <data name="Main.KindUpload" xml:space="preserve">
     <value>Upload</value>
-  </data>
-  <data name="Main.LanTransfer" xml:space="preserve">
-    <value>LAN quick transfer</value>
   </data>
   <data name="Main.LastRun" xml:space="preserve">
     <value>Last run · {0:yyyy-MM-dd HH:mm}</value>

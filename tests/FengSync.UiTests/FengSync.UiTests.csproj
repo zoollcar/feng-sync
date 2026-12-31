@@ -11,11 +11,12 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2"><PrivateAssets>all</PrivateAssets></PackageReference>
     <ProjectReference Include="..\..\src\FengSync\FengSync.csproj" />
     <!--
-      Referenced so the second shipping entry point (DriveHub.exe) is always built and copied into this
-      test folder, exactly as it is copied beside FengSync.exe for the release package. Removing this
-      reference makes DriveHubEntryPointTests fail instead of silently dropping the entry point.
+      Referenced so the two standalone entry points (FengDriver.exe and FengLan.exe) are always built and copied
+      into this test folder, exactly as they are copied beside FengSync.exe for the release package. Removing
+      these references makes DesktopEntryPointTests fail instead of silently dropping an entry point.
     -->
-    <ProjectReference Include="..\..\src\FengSync.DriveHub\FengSync.DriveHub.csproj" />
+    <ProjectReference Include="..\..\src\FengSync.FengDriver\FengSync.FengDriver.csproj" />
+    <ProjectReference Include="..\..\src\FengSync.FengLan\FengSync.FengLan.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Scripts\**\*" CopyToOutputDirectory="PreserveNewest" />

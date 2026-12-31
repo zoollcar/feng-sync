@@ -3,13 +3,13 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <!-- The release folder ships several entry points; this one is deliberately named DriveHub. -->
-    <AssemblyName>DriveHub</AssemblyName>
-    <RootNamespace>FengSync.DriveHub</RootNamespace>
+    <!-- The release folder ships several entry points; this one is deliberately named FengDriver. -->
+    <AssemblyName>FengDriver</AssemblyName>
+    <RootNamespace>FengSync.FengDriver</RootNamespace>
     <ApplicationIcon>..\FengSync\Assets\Branding\FengSync.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- Keep in step with src\FengSync\FengSync.csproj; both files declare the product version. -->
+    <!-- Keep in step with src\FengSync\FengSync.csproj; all executable projects declare the product version. -->
     <Version>0.3.3</Version>
     <AssemblyVersion>0.3.3.0</AssemblyVersion>
     <FileVersion>0.3.3.0</FileVersion>
@@ -19,14 +19,14 @@
     <ProjectReference Include="..\FengSync\FengSync.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- rclone is located beside the executable, so DriveHub must not depend on transitive content. -->
+    <!-- rclone is located beside the executable, so FengDriver must not depend on transitive content. -->
     <Content Include="..\FengSync\Assets\rclone\rclone.exe" Link="Assets\rclone\rclone.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
   </ItemGroup>
   <!-- Mirror the CLI: the main output folder is the supported "run every entry point from one folder" layout. -->
-  <Target Name="CopyDriveHubBesideFengSync" AfterTargets="Build">
+  <Target Name="CopyFengDriverBesideFengSync" AfterTargets="Build">
     <ItemGroup>
-      <DriveHubOutputFiles Include="$(OutDir)DriveHub.exe;$(OutDir)DriveHub.dll;$(OutDir)DriveHub.deps.json;$(OutDir)DriveHub.runtimeconfig.json" />
+      <FengDriverOutputFiles Include="$(OutDir)FengDriver.exe;$(OutDir)FengDriver.dll;$(OutDir)FengDriver.deps.json;$(OutDir)FengDriver.runtimeconfig.json" />
     </ItemGroup>
-    <Copy SourceFiles="@(DriveHubOutputFiles)" DestinationFolder="$(MSBuildProjectDirectory)\..\FengSync\bin\$(Configuration)\$(TargetFramework)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(FengDriverOutputFiles)" DestinationFolder="$(MSBuildProjectDirectory)\..\FengSync\bin\$(Configuration)\$(TargetFramework)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

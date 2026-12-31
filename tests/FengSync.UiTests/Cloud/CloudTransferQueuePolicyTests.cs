@@ -398,7 +398,7 @@ public sealed class CloudTransferQueuePolicyTests
             // The aggregate is re-read even when nothing was cleared: this is the queue's only "the list
             // changed" call, and the window's progress bar follows the queue through it. An early return for an
             // empty list reads like a free optimization and silently drops it — that is how it broke
-            // DriveHubEntryPointTests, which drives the bar from the installed queue exactly this way.
+            // DesktopEntryPointTests, which drives the bar from the installed queue exactly this way.
             Assert.Equal(1, raised);
         }
         finally { TryDelete(root); }
