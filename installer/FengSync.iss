@@ -1,7 +1,7 @@
 ﻿; FengSync per-user installer.
 ; Build with scripts\Build-Installer.ps1 after publishing the release folder.
 #ifndef AppVersion
-  #define AppVersion "0.3.3"
+  #define AppVersion "0.3.4"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish\win-x64"
@@ -28,12 +28,16 @@ SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
-CloseApplicationsFilter=FengSync.exe,FengDriver.exe,FengLan.exe,FengSync.Cli.exe,FengSync.Updater.exe
+CloseApplicationsFilter=FengSync.exe,FengDriver.exe,FengLan.exe,FengSync.Cli.exe
 RestartApplications=no
 WizardStyle=modern
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "Languages\ChineseSimplified.isl"
+
+[InstallDelete]
+Type: files; Name: "{app}\FengSync.Updater.exe"
+Type: files; Name: "{app}\release-manifest.json"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -46,3 +50,15 @@ Name: "{group}\卸载 FengSync"; Filename: "{uninstallexe}"
 
 [Run]
 Filename: "{app}\FengSync.exe"; Description: "启动 FengSync"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\FengSync.exe"; Parameters: "--updated-from {code:GetUpdatedFromParam}"; Flags: nowait; Check: ShouldRelaunch
+
+[Code]
+function ShouldRelaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
+function GetUpdatedFromParam(Param: String): String;
+begin
+  Result := ExpandConstant('{param:UPDATEDFROM|}');
+end;

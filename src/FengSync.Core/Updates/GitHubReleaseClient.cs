@@ -26,14 +26,14 @@ public sealed class GitHubReleaseClient
             var tag = root.GetProperty("tag_name").GetString() ?? "";
             if (!ReleaseVersion.TryParse(tag, out var remote) || remote.IsPrerelease) return new(UpdateCheckStatus.InvalidRelease, Error: "Release 标签无效。", Etag: responseEtag);
             if (remote.CompareTo(current) <= 0) return new(UpdateCheckStatus.Latest, Etag: responseEtag);
-            var zipName = $"FengSync-{remote}-win-x64.zip"; var shaName = zipName + ".sha256";
-            JsonElement? zip = null, sha = null;
-            foreach (var asset in root.GetProperty("assets").EnumerateArray()) { var name = asset.GetProperty("name").GetString(); if (name == zipName) zip = asset; else if (name == shaName) sha = asset; }
-            if (zip is null || sha is null) return new(UpdateCheckStatus.InvalidRelease, Error: "Release 缺少 Windows 安装包或 SHA-256 文件。", Etag: responseEtag);
-            var download = zip.Value.GetProperty("browser_download_url").GetString(); var checksum = sha.Value.GetProperty("browser_download_url").GetString();
+            var installerName = $"FengSync-{remote}-win-x64-Setup.exe"; var shaName = installerName + ".sha256";
+            JsonElement? installer = null, sha = null;
+            foreach (var asset in root.GetProperty("assets").EnumerateArray()) { var name = asset.GetProperty("name").GetString(); if (name == installerName) installer = asset; else if (name == shaName) sha = asset; }
+            if (installer is null || sha is null) return new(UpdateCheckStatus.InvalidRelease, Error: "Release 缺少 Windows 安装包或 SHA-256 文件。", Etag: responseEtag);
+            var download = installer.Value.GetProperty("browser_download_url").GetString(); var checksum = sha.Value.GetProperty("browser_download_url").GetString();
             if (!IsGitHub(download) || !IsGitHub(checksum)) return new(UpdateCheckStatus.InvalidRelease, Error: "下载地址必须来自 github.com。", Etag: responseEtag);
             var html = root.GetProperty("html_url").GetString(); if (!Uri.TryCreate(html, UriKind.Absolute, out var htmlUri)) htmlUri = new Uri("https://github.com/zoollcar/feng-sync/releases");
-            return new(UpdateCheckStatus.UpdateAvailable, new(root.GetProperty("name").GetString() ?? tag, tag, root.GetProperty("body").GetString() ?? "", htmlUri, new Uri(download!), new Uri(checksum!), zip.Value.GetProperty("size").GetInt64(), responseEtag), Etag: responseEtag);
+            return new(UpdateCheckStatus.UpdateAvailable, new(root.GetProperty("name").GetString() ?? tag, tag, root.GetProperty("body").GetString() ?? "", htmlUri, new Uri(download!), new Uri(checksum!), installer.Value.GetProperty("size").GetInt64(), responseEtag), Etag: responseEtag);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return new(UpdateCheckStatus.Timeout, Error: "检查更新超时。"); }
         catch (HttpRequestException) { return new(UpdateCheckStatus.Offline, Error: "无法连接 GitHub。请检查网络。 "); }

@@ -30,7 +30,7 @@ public sealed class UpdateTests
     [Fact]
     public async Task Client_filters_invalid_release_shapes()
     {
-        foreach (var json in new[] { Json("v0.2.0", draft: true), Json("v0.2.0", prerelease: true), Json("not-a-version"), Json("v0.2.0", assets: false), Json("v0.2.0", github: false) })
+        foreach (var json in new[] { Json("v0.2.0", draft: true), Json("v0.2.0", prerelease: true), Json("not-a-version"), Json("v0.2.0", assets: false), Json("v0.2.0", github: false), Json("v0.2.0", legacyZip: true) })
             Assert.Equal(UpdateCheckStatus.InvalidRelease, (await new GitHubReleaseClient(new HttpClient(new FakeHandler(json))).CheckAsync(ReleaseVersion.Parse("0.1.0"))).Status);
     }
 
@@ -52,10 +52,11 @@ public sealed class UpdateTests
         Assert.Equal(UpdateCheckStatus.Timeout, (await new GitHubReleaseClient(new HttpClient(new TimeoutHandler())).CheckAsync(ReleaseVersion.Parse("0.1.0"))).Status);
     }
 
-    private static string Json(string tag, bool draft = false, bool prerelease = false, bool assets = true, bool github = true)
+    private static string Json(string tag, bool draft = false, bool prerelease = false, bool assets = true, bool github = true, bool legacyZip = false)
     {
-        var host = github ? "https://github.com/zoollcar/feng-sync/releases/download/x/" : "https://example.test/";
-        var files = assets ? $"\"assets\":[{{\"name\":\"FengSync-{tag.TrimStart('v')}-win-x64.zip\",\"browser_download_url\":\"{host}FengSync-{tag.TrimStart('v')}-win-x64.zip\",\"size\":123}},{{\"name\":\"FengSync-{tag.TrimStart('v')}-win-x64.zip.sha256\",\"browser_download_url\":\"{host}FengSync-{tag.TrimStart('v')}-win-x64.zip.sha256\",\"size\":10}}]" : "\"assets\":[]";
+        var version = tag.TrimStart('v'); var host = github ? "https://github.com/zoollcar/feng-sync/releases/download/x/" : "https://example.test/";
+        var fileName = legacyZip ? $"FengSync-{version}-win-x64.zip" : $"FengSync-{version}-win-x64-Setup.exe";
+        var files = assets ? $"\"assets\":[{{\"name\":\"{fileName}\",\"browser_download_url\":\"{host}{fileName}\",\"size\":123}},{{\"name\":\"{fileName}.sha256\",\"browser_download_url\":\"{host}{fileName}.sha256\",\"size\":10}}]" : "\"assets\":[]";
         return $"{{\"draft\":{draft.ToString().ToLowerInvariant()},\"prerelease\":{prerelease.ToString().ToLowerInvariant()},\"tag_name\":\"{tag}\",\"name\":\"Release\",\"body\":\"notes\",\"html_url\":\"https://github.com/zoollcar/feng-sync/releases/tag/{tag}\",{files}}}";
     }
     private sealed class FakeHandler(string content, HttpStatusCode status = HttpStatusCode.OK, string? etag = null) : HttpMessageHandler { public HttpRequestMessage? Request { get; private set; } protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) { Request = request; var response = new HttpResponseMessage(status) { Content = new StringContent(content, Encoding.UTF8, "application/json") }; if (etag is not null) response.Headers.ETag = System.Net.Http.Headers.EntityTagHeaderValue.Parse(etag); return Task.FromResult(response); } }

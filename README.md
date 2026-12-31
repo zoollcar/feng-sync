@@ -31,7 +31,7 @@ Feng Sync 把两边摊开给你看，哪些要新增、哪些要覆盖、哪些�
 
 ## 30 秒上手
 
-1. 去 [Releases](https://github.com/zoollcar/feng-sync/releases) 下载最新版 `FengSync-<版本>-win-x64-Setup.exe` 安装，开始菜单的 `FengSync` 文件夹里会分别出现 `FengSync`、`FengDriver` 和 `FengLan` 三个入口；也可以下载 `FengSync-<版本>-win-x64.zip` 解压后直接运行其中的 exe。
+1. 去 [Releases](https://github.com/zoollcar/feng-sync/releases) 下载最新版 `FengSync-<版本>-win-x64-Setup.exe` 安装，开始菜单的 `FengSync` 文件夹里会分别出现 `FengSync`、`FengDriver` 和 `FengLan` 三个入口。
 2. 左右两边各填一个位置。本地文件夹直接填路径，云端填 `sftp://`、`gdrive://`、`onedrive://`、`dropbox://`、`box://`、`webdav://`、`s3://` 这样的地址。
 3. 点**比较**，看一眼预览，点**同步**。
 
@@ -162,7 +162,7 @@ rclone 已随程序附带，不用另外安装或写配置文件。云盘授权�
 
 **普通用户，下载即用**
 
-去 [Releases](https://github.com/zoollcar/feng-sync/releases) 下载最新版安装包 `FengSync-<版本>-win-x64-Setup.exe` 安装，或者下载 `FengSync-<版本>-win-x64.zip` 解压后直接运行 exe。安装程序会按当前用户安装到 `%LOCALAPPDATA%\Programs\FengSync`，并在开始菜单创建 `FengSync` 文件夹，里面包含 `FengSync`、`FengDriver`、`FengLan` 三个入口和卸载项。挂载功能需要先装 [WinFsp](https://winfsp.dev/)，没有装时程序会明确提示。
+去 [Releases](https://github.com/zoollcar/feng-sync/releases) 下载最新版安装包 `FengSync-<版本>-win-x64-Setup.exe` 安装。安装程序会按当前用户安装到 `%LOCALAPPDATA%\Programs\FengSync`，并在开始菜单创建 `FengSync` 文件夹，里面包含 `FengSync`、`FengDriver`、`FengLan` 三个入口和卸载项。之后 FengSync 内检查更新会下载新的 Setup 并静默覆盖安装、自动重启。挂载功能需要先装 [WinFsp](https://winfsp.dev/)，没有装时程序会明确提示。
 
 **开发者，从源码构建**
 

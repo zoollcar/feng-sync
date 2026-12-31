@@ -44,4 +44,8 @@ if (!(Test-Path -LiteralPath $iss -PathType Leaf)) { throw "Installer script not
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
 $installer = Join-Path $outDir "$baseName.exe"
 if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer was not produced: $installer" }
+$checksumPath = "$installer.sha256"
+$checksum = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText($checksumPath, "$checksum  $baseName.exe`n", [Text.UTF8Encoding]::new($false))
 Write-Host "Built installer: $installer"
+Write-Host "Wrote checksum: $checksumPath"

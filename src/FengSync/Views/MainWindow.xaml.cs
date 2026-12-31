@@ -591,12 +591,8 @@ public partial class MainWindow : Window
         catch (Exception ex) { _settings = new(); Status.Text = Tr.F("Main.SettingsLoadFailed") + ex.Message; }
         await RestoreCloudTransfersAsync(_settings);
         await LoadProfilesAsync();
-        if (App.CurrentApp.UpdatedFromVersion is { Length: > 0 } from && App.CurrentApp.UpdateTaskDirectory is { Length: > 0 } task)
-        {
+        if (App.CurrentApp.UpdatedFromVersion is { Length: > 0 } from)
             Status.Text = Tr.Format("Main.UpdatedFrom", from, _versionService.DisplayVersion);
-            try { await File.WriteAllTextAsync(Path.Combine(Path.GetFullPath(task), "success"), "ok"); }
-            catch (Exception ex) { System.Diagnostics.Trace.TraceWarning("Unable to confirm update: " + ex.Message); }
-        }
         _ = Dispatcher.InvokeAsync(() => _ = _updates?.CheckAsync(this, manual: false, _syncInProgress || _compareInProgress));
     }
     private Task RecompareAsync() { Compare_Click(this, new RoutedEventArgs()); return Task.CompletedTask; }

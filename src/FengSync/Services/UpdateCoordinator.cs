@@ -50,11 +50,11 @@ public sealed class UpdateCoordinator
         var executable = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executable)) { MessageBox.Show(Tr.F("Update.CannotLocateExe") + Tr.F("Update.ManualDownloadHint"), Tr.F("Update.CannotUpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         string installation = ""; string? safety = Tr.F("Update.InstallDirInvalid");
-        if (!InstallationSafety.TryValidate(executable, Path.Combine(Path.GetTempPath(), "FengSync", "updates", "placeholder"), out installation, out safety)) { MessageBox.Show((safety ?? Tr.F("Update.InstallDirInvalid")) + Tr.F("Update.ManualDownloadHint"), Tr.F("Update.CannotUpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (!InstallationSafety.TryValidate(executable, AppContext.BaseDirectory, out installation, out safety)) { MessageBox.Show((safety ?? Tr.F("Update.InstallDirInvalid")) + Tr.F("Update.ManualDownloadHint"), Tr.F("Update.CannotUpdateTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         try
         {
             var workflow = new UpdateInstallWorkflow(new HttpClient());
-            var handoff = await workflow.DownloadValidateAndLaunchAsync(release, executable, AppContext.BaseDirectory, _versions.CurrentVersion.ToString(), new Progress<UpdateDownloadProgress>(dialog.SetDownloadProgress), cancellationToken);
+            await workflow.DownloadValidateAndLaunchAsync(release, executable, AppContext.BaseDirectory, _versions.CurrentVersion.ToString(), new Progress<UpdateDownloadProgress>(dialog.SetDownloadProgress), cancellationToken);
             dialog.SetDownloadProgress(new UpdateDownloadProgress(release.DownloadSize, release.DownloadSize));
             owner.Title = Tr.F("Update.ExitingTitle");
             if (_exitForUpdate is not null) await _exitForUpdate();

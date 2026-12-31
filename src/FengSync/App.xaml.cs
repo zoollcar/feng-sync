@@ -60,13 +60,11 @@ public partial class App : System.Windows.Application, IAppServiceHost
         AppLanguageStartup.ApplySavedLanguage();
         base.OnStartup(e);
         UpdatedFromVersion = e.Args.SkipWhile(x => x != "--updated-from").Skip(1).FirstOrDefault();
-        UpdateTaskDirectory = e.Args.SkipWhile(x => x != "--update-task").Skip(1).FirstOrDefault();
         _ = StartConfiguredSftpAsync();
         _ = RestoreAutoMountsAsync();
     }
 
     public string? UpdatedFromVersion { get; private set; }
-    public string? UpdateTaskDirectory { get; private set; }
 
     /// <summary>Stops application-owned services, then terminates the WPF dispatcher.</summary>
     public async Task ShutdownAsync()
