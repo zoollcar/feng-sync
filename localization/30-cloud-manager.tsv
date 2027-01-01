@@ -1,9 +1,7 @@
 # ---- Cloud manager: endpoint list, file browser, mounts (E1/E2/E3 entries included) ----
 Mgr.AddressBarName	远程路径地址栏	Remote path address bar
 Mgr.Ascending	升序	Ascending
-Mgr.AutoMount	所选挂载在下次启动时自动挂载	Mount the selected mount automatically at the next start
-Mgr.AutoMountName	所选挂载随应用启动自动挂载	Mount the selected mount automatically when the application starts
-Mgr.AutoMountNoRecord	这个挂载没有本应用的记录（可能由外部程序启动），因此无法设置自动挂载。	This mount has no record from this application (it may have been started by another program), so automatic mounting cannot be set up.
+Mgr.AutoMount	自动挂载	Auto-mount at startup
 Mgr.AutoMountNoRecordFor	没有找到 {0} 的挂载记录，无法设置自动挂载。	No mount record was found for {0}, so automatic mounting cannot be set up.
 Mgr.AutoMountOff	已取消：{0} 不再随启动自动挂载。	Cancelled: {0} is no longer mounted automatically at start.
 Mgr.AutoMountOn	已设置：{0} 会在下次启动时自动挂载。	Set: {0} will be mounted automatically at the next start.
@@ -15,15 +13,13 @@ Mgr.BrowserEmptyDetail	选中一个端点后，这里会显示它的文件和目
 Mgr.BrowserEmptyHint	请在左侧选择云盘端点	Select a cloud drive endpoint on the left
 Mgr.BrowserTitle	文件浏览器	File browser
 Mgr.BulletField	 · {0}：{1}	 · {0}: {1}
-Mgr.BusyLogin	正在登录…	Signing in…
 Mgr.BusyNew	正在新建…	Creating…
-Mgr.BusyOpen	正在打开…	Opening…
 Mgr.BusyRefresh	正在刷新…	Refreshing…
 Mgr.CacheAlreadyEmpty	挂载缓存已经是空的（{0}）。	The mount cache is already empty ({0}).
 Mgr.CacheClearFailed	清理缓存失败：{0}	Clearing the cache failed: {0}
 Mgr.CacheCleared	已清理挂载缓存：{0} 个文件。	Cleared the mount cache: {0} files.
 Mgr.CacheClearedPartial	已清理挂载缓存：{0} / {1} 个文件；其余正被挂载占用，已保留。	Cleared the mount cache: {0} / {1} files; the rest are in use by a mount and were kept.
-Mgr.CannotReconnectProvider	只有需要浏览器授权的端点可以重新登录；{0} 请直接编辑端点参数。	Only endpoints that need browser authorization can be signed in again; for {0}, edit the endpoint parameters directly.
+Mgr.CannotReconnectProvider	只有需要浏览器授权的端点可以重新认证；{0} 请直接编辑端点参数。	Only endpoints that need browser authorization can be re-authorized; for {0}, edit the endpoint parameters directly.
 Mgr.CheckEndpoint	检查连接	Check connection
 Mgr.Clear	清除	Clear
 Mgr.ClearCache	清理缓存	Clear cache
@@ -42,13 +38,11 @@ Mgr.Descending	降序	Descending
 Mgr.Download	下载	Download
 Mgr.DownloadName	下载所选文件	Download the selected files
 Mgr.DropToUpload	松开鼠标即可上传	Release the mouse to upload
-Mgr.EditEndpoint	编辑端点	Edit endpoint
-Mgr.EditEndpointName	编辑所选云盘端点	Edit the selected cloud endpoint
+Mgr.EditEndpoint	编辑端点…	Edit endpoint…
 Mgr.EndpointCount	共 {0} 个云端端点。	{0} cloud endpoints.
 Mgr.EndpointCreated	已创建端点：{0}。	Created the endpoint: {0}.
 Mgr.EndpointListFailed	无法读取云端端点：{0}	The cloud endpoints could not be read: {0}
 Mgr.EndpointListName	云盘端点列表	Cloud endpoint list
-Mgr.EndpointRowLabel	端点	Endpoint
 Mgr.EndpointSortByName	云盘端点排序依据	Cloud endpoint sort order
 Mgr.EndpointSortHealth	状态	Status
 Mgr.EndpointSortName	名称	Name
@@ -74,24 +68,16 @@ Mgr.ImportName	从导出文件导入云盘端点	Import cloud endpoints from an 
 Mgr.IncludeSubfolders	包含子目录	Include subfolders
 Mgr.LoadingEndpointParams	正在读取端点参数…	Reading the endpoint parameters…
 Mgr.LoadingEndpoints	正在读取云端端点列表…	Reading the list of cloud endpoints…
-Mgr.MountCount	共发现 {0} 个挂载，其中 {1} 个由本应用启动。	Found {0} mounts, {1} of them started by this application.
-Mgr.MountEndpoint	挂载选中端点…	Mount the selected endpoint…
-Mgr.MountEndpointName	挂载所选云盘端点	Mount the selected cloud endpoint
 Mgr.MountHealthy	挂载点 {0} 当前可用，无需重新挂载。	The mount point {0} is working, so it does not need to be mounted again.
-Mgr.MountListName	当前挂载列表	Current mount list
 Mgr.MountReconnectFailed	重新挂载失败：{0}	Remounting failed: {0}
 Mgr.MountRestoreFailed	恢复挂载失败：{0}	Restoring the mounts failed: {0}
 Mgr.MountScanFailed	扫描挂载失败：{0}	Scanning the mounts failed: {0}
-Mgr.EndpointsTab	云盘端点	Cloud endpoints
-Mgr.LeftTabsName	云盘端点和挂载管理	Cloud endpoints and mount management
-Mgr.MountsTab	挂载管理	Mount management
 Mgr.MoveToTrash	移到回收站	Move to recycle bin
 Mgr.NewEndpoint	新建端点	New endpoint
 Mgr.NewEndpointName	新建云盘端点	Create a cloud endpoint
 Mgr.NewFolder	新建文件夹	New folder
 Mgr.NoEndpoints	尚无云端端点。点击“新建端点”创建一个。	There is no cloud endpoint yet. Click "New endpoint" to create one.
 Mgr.NoMountRecordStore	本进程没有挂载记录存储，无法设置自动挂载。	This process has no mount record store, so automatic mounting cannot be set up.
-Mgr.NoMounts	当前系统没有 rclone 挂载。	The system currently has no rclone mounts.
 Mgr.NoMountsToRestore	没有需要恢复的挂载。	There are no mounts to restore.
 Mgr.OpenTransfersName	打开云盘传输窗口	Open the cloud transfer window
 Mgr.OpenTrash	打开回收站	Open recycle bin
@@ -101,33 +87,27 @@ Mgr.Paste	粘贴	Paste
 Mgr.PasteName	把剪贴板中的项目粘贴到当前目录	Paste the items on the clipboard into the current folder
 Mgr.PathNavigationName	当前路径导航	Current path navigation
 Mgr.PathWithPrefix	{0}:/{1}    （前缀 /{2}，由 rclone 强制，无法越界）	{0}:/{1}    (prefix /{2}, enforced by rclone, cannot be stepped outside)
-Mgr.PickEndpoint	请先选择一个端点。	Select an endpoint first.
-Mgr.PickEndpointToEdit	请先选择要编辑的端点。	Select the endpoint to edit first.
 Mgr.PickMountToReconnect	请先选择要重新挂载的挂载点。	Select the mount point to remount first.
 Mgr.RecentJumpName	跳到最近访问的目录	Jump to a recently visited folder
-Mgr.RecoveryRowLabel	恢复	Recover
 Mgr.ReconnectAborted	重新挂载已中止：原挂载未能取消。\n	Remounting was stopped: the original mount could not be cancelled.\n
-Mgr.ReconnectEndpoint	重新登录	Sign in again
-Mgr.ReconnectEndpointName	重新登录所选云盘端点	Sign in to the selected cloud endpoint again
+Mgr.ReconnectEndpoint	重新认证	Re-authorize
 Mgr.ReconnectMount	重新挂载	Remount
 Mgr.ReconnectMountName	重新挂载所选失效挂载	Remount the selected failed mount
 Mgr.ReconnectMountTail	\n\n将先取消它，再用同样的设置挂载一次。	\n\nIt will be cancelled first and then mounted once more with the same settings.
 Mgr.ReconnectMountTitle	重新挂载	Remount
-Mgr.Reconnected	“{0}”已重新登录。	"{0}" has been signed in again.
-Mgr.ReconnectingInBrowser	正在重新登录，请在浏览器完成授权…	Signing in again; please finish the authorization in your browser…
+Mgr.Reconnected	“{0}”已重新认证。	"{0}" has been re-authorized.
+Mgr.ReconnectingInBrowser	正在重新认证，请在浏览器完成授权…	Re-authorizing; finish the authorization in your browser…
 Mgr.ReconnectingMount	正在重新挂载 {0}…	Remounting {0}…
 Mgr.Refresh	刷新	Refresh
 Mgr.RefreshDirectoryName	刷新当前目录	Refresh the current folder
 Mgr.RefreshList	刷新列表	Refresh list
 Mgr.RefreshListName	刷新云盘端点列表	Refresh the cloud endpoint list
-Mgr.RefreshMountsName	刷新挂载列表	Refresh the mount list
 Mgr.Rename	重命名	Rename
 Mgr.RestoreMounts	一键恢复	Restore all
 Mgr.RestoreMountsName	恢复上次的挂载	Restore the mounts from last time
 Mgr.RestoreMountsPrompt	将恢复 {0} 个上次的挂载：\n{1}	This will restore {0} mounts from last time:\n{1}
 Mgr.RestoreMountsTitle	恢复挂载	Restore mounts
 Mgr.RestoringMounts	正在恢复 {0} 个挂载…	Restoring {0} mounts…
-Mgr.ScanningMounts	正在扫描系统全部 rclone 挂载…	Scanning every rclone mount on the system…
 Mgr.Search	搜索	Search
 Mgr.SearchBoxName	按名称或路径搜索	Search by name or path
 Mgr.SearchEndpointName	在整个端点内搜索	Search within the whole endpoint
@@ -139,7 +119,6 @@ Mgr.SortByName	排序依据	Sort by
 Mgr.StatusConnectedNoQuota	“{0}”连接正常；该服务不提供容量信息。	"{0}" is connected; this service does not provide capacity information.
 Mgr.StatusConnectedWithQuota	“{0}”连接正常，{1}。	"{0}" is connected, {1}.
 Mgr.StatusFailed	“{0}”{1}：{2}	"{0}" {1}: {2}
-Mgr.Subtitle	管理云盘端点与挂载，并浏览和传输文件。	Manage cloud endpoints and mounts, and browse and transfer files.
 Mgr.TestAll	测试全部	Test all
 Mgr.TestAllName	检查全部云盘端点的连接与容量	Check the connection and capacity of every cloud endpoint
 Mgr.ToolsLabel	工具	Tools
@@ -149,7 +128,6 @@ Mgr.ToggleViewName	在列表视图与网格视图之间切换	Switch between the
 Mgr.TransferProgressName	文件传输进度	File transfer progress
 Mgr.TransferRowLabel	传输	Transfer
 Mgr.Unmount	取消挂载	Unmount
-Mgr.UnmountName	取消所选挂载	Unmount the selected mount
 Mgr.UpLevel	上一级	Up one level
 Mgr.UpLevelName	返回上一级目录	Go up to the parent folder
 Mgr.UploadFiles	上传文件	Upload files
@@ -302,7 +280,6 @@ Mgr.JumpEndpointMissing	端点“{0}”已不在列表里，无法跳转。	The 
 Mgr.ListView	列表视图	List view
 Mgr.MountAction	挂载	Mount
 Mgr.MountFailed	挂载失败：	The mount failed: 
-Mgr.MountRefreshFailed	刷新挂载失败：	Refreshing the mounts failed: 
 Mgr.Mounting	正在挂载 {0} → {1}…	Mounting {0} → {1}…
 Mgr.MovedItems	已移动 {0} 项	Moved {0} items
 Mgr.NewFolderEllipsis	新建文件夹…	New folder…
@@ -364,13 +341,11 @@ Mgr.SearchTruncated	（已达上限 {0} 项，请缩小范围）	(stopped at {0}
 Mgr.SearchingIn	正在“{0}”内搜索“{1}”…	Searching “{0}” for “{1}”…
 Mgr.SelectEndpointToCheck	请先选择要检查的端点。	Select the endpoint you want to check.
 Mgr.SelectEndpointToDelete	请先选择要删除的端点。	Select the endpoint you want to delete.
-Mgr.SelectEndpointToMount	请先选择要挂载的端点。	Select the endpoint you want to mount.
 Mgr.SelectEndpointToOrganize	请先选择要设置分组与标签的端点。	Select the endpoint whose group and tags you want to set.
 Mgr.SelectEndpointToRename	请先选择要重命名的端点。	Select the endpoint you want to rename.
 Mgr.SelectFilesToDownload	请先选择要下载的文件；文件夹请先进入后再选择其中的文件。	Select the files you want to download; to take files out of a folder, open it first.
 Mgr.SelectItemsToDelete	请先选择要删除的项目。	Select the items you want to delete.
 Mgr.SelectItemsToRecycle	请先选择要移到回收站的项目。	Select the items you want to move to the recycle bin.
-Mgr.SelectMountToUnmount	请先选择要取消的挂载。	Select the mount you want to unmount.
 Mgr.SelectSingleItemToRename	请先选择要重命名的单个项目。	Select the single item you want to rename.
 Mgr.SelectTargetCloud	请先选择要粘贴到的云盘。	Choose the cloud drive you want to paste into.
 Mgr.SelectionProperties	所选项目的属性	Properties of the selected items
@@ -391,3 +366,10 @@ Mgr.UploadSkippedAll	已跳过全部同名文件。	Skipped every file with the 
 Mgr.UploadTargetReadFailed	无法读取目标目录：	Could not read the destination folder: 
 Mgr.ViewPreferenceSaveFailed	无法记住视图选择：	Could not remember the view choice: 
 Mgr.ViewPropertiesSelected	查看所选 {0} 项的属性	View the properties of the {0} selected items
+Mgr.MountMenu	挂载…	Mount…
+Mgr.Settings	设置	Settings
+Mgr.SettingsName	打开云盘管理设置	Open cloud management settings
+Mgr.SettingsApplied	云盘管理设置已应用。	Cloud management settings applied.
+Mgr.ResidualMounts	残留挂载	Leftover mounts
+Mgr.ResidualMountsName	残留挂载列表	Leftover mount list
+Mgr.ResidualMountsHint	右键可取消本应用启动的挂载	Right-click to unmount a mount started by this application

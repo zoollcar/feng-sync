@@ -24,10 +24,9 @@ public partial class SettingsWindow : Window
     /// and "which page is on screen" must not.
     /// </summary>
     internal const string GeneralPage = "general";
-    internal const string CloudPage = "cloud";
     internal const string HistoryPage = "history";
     internal const string LogsPage = "logs";
-    private static readonly string[] EditablePages = [GeneralPage, CloudPage];
+    private static readonly string[] EditablePages = [GeneralPage];
 
     private readonly Func<ApplicationSettings, Task> _apply;
     private readonly Func<Task> _configureSftp;
@@ -37,8 +36,6 @@ public partial class SettingsWindow : Window
     private bool _applying;
     /// <summary>Which page is on screen, so "restore defaults" rebuilds the page the user is looking at.</summary>
     private string _page = GeneralPage;
-    /// <summary>Held so the folder picker can write into it without walking the visual tree.</summary>
-    private TextBox? _downloadDirectoryBox;
 
     // A small surface for the tests that drive this window for real: the language test needs to read a live
     // element's Content after a switch, and to move the language combo. Everything else stays private.
@@ -83,14 +80,12 @@ public partial class SettingsWindow : Window
     {
         _page = page;
         ContentHost.Children.Clear();
-        _downloadDirectoryBox = null;
         var editable = EditablePages.Contains(page, StringComparer.Ordinal);
         ApplyButton.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
         OkButton.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
         switch (page)
         {
             case GeneralPage: BuildGeneralPage(); break;
-            case CloudPage: BuildCloudPage(); break;
             case HistoryPage:
                 if (_currentProfile is null)
                     BuildActionPage(Tr.F("Settings.PageHistory"), Tr.F("Settings.HistoryOpenCurrent"), null,
@@ -204,128 +199,6 @@ public partial class SettingsWindow : Window
         });
 
         ContentHost.Children.Add(sp);
-    }
-
-    /// <summary>
-    /// The cloud manager's own settings. Kept apart from the general page on purpose: these govern an
-    /// interactive upload/download queue the user watches, while the general page's concurrency and resume
-    /// threshold govern a scheduled Profile run, and tuning one must not silently retune the other.
-    /// </summary>
-    private void BuildCloudPage()
-    {
-        var sp = new StackPanel { Margin = new Thickness(0) };
-        var caption = (Style)Application.Current.Resources["CaptionTextStyle"];
-        var section = (Style)Application.Current.Resources["SectionTitleTextStyle"];
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.PageCloud"), section));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.CloudIntro"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap
-        });
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.CloudConcurrency"), NewTextBox("SettingsCloudConcurrency", _initial.CloudMaxConcurrentTransfers.ToString()), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.CloudRetry"), NewTextBox("SettingsCloudRetry", _initial.CloudRetryCount.ToString()), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.CloudConcurrencyHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionRateAndWindow"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.UploadLimit"), NewTextBox("SettingsCloudUploadLimit",
-            _initial.CloudUploadLimitBytesPerSecond > 0 ? ByteSize.Format(_initial.CloudUploadLimitBytesPerSecond) : ""), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.DownloadLimit"), NewTextBox("SettingsCloudDownloadLimit",
-            _initial.CloudDownloadLimitBytesPerSecond > 0 ? ByteSize.Format(_initial.CloudDownloadLimitBytesPerSecond) : ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.RateLimitHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.WindowStart"), NewTextBox("SettingsCloudWindowStart",
-            _initial.CloudTransferTimeWindow?.Start.ToString("HH\\:mm") ?? ""), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.WindowEnd"), NewTextBox("SettingsCloudWindowEnd",
-            _initial.CloudTransferTimeWindow?.End.ToString("HH\\:mm") ?? ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.WindowHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-        var afterTransfer = NewComboBox("SettingsCloudAfterTransfer", 220, (int)_initial.CloudAfterTransfer,
-            [.. Enum.GetValues<CloudAfterTransferAction>().Select(CloudPostTransferAction.Describe)]);
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.AfterTransfer"), afterTransfer, caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.AfterTransferHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionProxy"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.ProxyServer"), NewTextBox("SettingsCloudProxy", _initial.RcloneProxy ?? ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.ProxyHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionDownload"), section));
-        var folder = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
-        folder.Children.Add(new TextBlock { Text = Tr.F("Settings.DefaultDownloadDirectory"), Style = caption, Margin = new Thickness(0, 0, 0, 6) });
-        var dock = new DockPanel();
-        var browse = NewButton("SettingsCloudDownloadBrowse", Tr.F("Settings.Browse"), SecondaryStyle(), 90);
-        browse.Click += BrowseDownloadDirectory_Click;
-        DockPanel.SetDock(browse, Dock.Right);
-        dock.Children.Add(browse);
-        _downloadDirectoryBox = NewTextBox("SettingsCloudDownloadDirectory", _initial.CloudDownloadDirectory ?? "");
-        dock.Children.Add(_downloadDirectoryBox);
-        folder.Children.Add(dock);
-        folder.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.DownloadHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-        sp.Children.Add(folder);
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionUpload"), section));
-        var conflict = NewComboBox("SettingsCloudConflict", 220, ConflictIndex(_initial.CloudUploadConflict),
-            [Tr.F("Settings.ConflictAsk"), Tr.F("Settings.ConflictOverwrite"), Tr.F("Settings.ConflictSkip"), Tr.F("Settings.ConflictKeepBoth")]);
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.ConflictTarget"), conflict, caption));
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionBehaviour"), section));
-        sp.Children.Add(NewCheckbox("SettingsCloudNotify", Tr.F("Settings.CloudNotify"), _initial.CloudNotifyOnCompletion));
-        sp.Children.Add(NewCheckbox("SettingsCloudResumeOnStartup", Tr.F("Settings.CloudResumeOnStartup"), _initial.CloudResumeOnStartup));
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionMount"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.MountCacheLimit"), NewTextBox("SettingsMountCacheLimit",
-            _initial.MountCacheMaxSizeBytes > 0 ? ByteSize.Format(_initial.MountCacheMaxSizeBytes) : ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.MountCacheHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        ContentHost.Children.Add(sp);
-    }
-
-    private void BrowseDownloadDirectory_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new OpenFolderDialog { Title = Tr.F("Settings.PickDownloadDirectory") };
-        if (dialog.ShowDialog(this) != true) return;
-        if (_downloadDirectoryBox is not null) _downloadDirectoryBox.Text = dialog.FolderName;
     }
 
     internal static int ConflictIndex(CloudUploadConflictPolicy policy) => policy switch
@@ -466,8 +339,6 @@ public partial class SettingsWindow : Window
                     "SettingsStartWithWindows" => value with { StartWithWindows = cb.IsChecked == true },
                     "SettingsVerifyCopies" => value with { DefaultVerifyCopies = cb.IsChecked == true },
                     "SettingsNotifyOnCompletion" => value with { NotifyOnCompletion = cb.IsChecked == true },
-                    "SettingsCloudNotify" => value with { CloudNotifyOnCompletion = cb.IsChecked == true },
-                    "SettingsCloudResumeOnStartup" => value with { CloudResumeOnStartup = cb.IsChecked == true },
                     _ => value
                 };
         }
@@ -488,38 +359,12 @@ public partial class SettingsWindow : Window
                             _ => FengSync.Core.VersioningMode.None
                         }, value.DefaultVersioning.ArchiveDirectory, value.DefaultVersioning.KeepDays)
                     },
-                    "SettingsCloudConflict" => value with { CloudUploadConflict = ConflictPolicy(co.SelectedIndex) },
-                    "SettingsCloudAfterTransfer" => value with { CloudAfterTransfer = AfterTransferPolicy(co.SelectedIndex) },
                     "SettingsLanguage" => value with { Language = LanguagePolicy(co.SelectedIndex) },
                     _ => value
                 };
-        // The transfer window is parsed as a pair rather than as two independent boxes: half a window is not a
-        // window, and reading them separately would let 09:00 + (empty) become "any time" silently.
-        value = ApplyTransferWindow(value);
         var errors = ConfigurationValidator.Validate(value);
         if (errors.Count > 0) throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
         return value;
-    }
-
-    /// <summary>
-    /// Reads the two time boxes. Both empty means "any time"; one empty or an unreadable value is an error the
-    /// user has to fix, rather than a window quietly reinterpreted as something they did not ask for.
-    /// </summary>
-    private ApplicationSettings ApplyTransferWindow(ApplicationSettings value)
-    {
-        var start = FindText("SettingsCloudWindowStart")?.Trim() ?? "";
-        var end = FindText("SettingsCloudWindowEnd")?.Trim() ?? "";
-        if (start.Length == 0 && end.Length == 0) return value with { CloudTransferTimeWindow = null };
-        var window = CloudTransferTimeWindow.Parse(start, end);
-        if (window is null) throw new InvalidOperationException(Tr.F("Settings.TransferWindowFormat"));
-        return value with { CloudTransferTimeWindow = window };
-    }
-
-    private string? FindText(string id)
-    {
-        foreach (var box in FindVisualChildren<TextBox>(ContentHost))
-            if (box.GetValue(AutomationProperties.AutomationIdProperty) is string found && found == id) return box.Text;
-        return null;
     }
 
     /// <summary>
@@ -549,15 +394,6 @@ public partial class SettingsWindow : Window
                 "SettingsKeepDays" => int.TryParse(text, out var k) ? value with { DefaultVersioning = value.DefaultVersioning with { KeepDays = k } } : value,
                 "SettingsLogRetention" => int.TryParse(text, out var l) ? value with { LogRetentionDays = l } : value,
                 "SettingsNetworkRetry" => int.TryParse(text, out var n) ? value with { NetworkRetryCount = n } : value,
-                "SettingsCloudConcurrency" => int.TryParse(text, out var cloudCopies) ? value with { CloudMaxConcurrentTransfers = cloudCopies } : value,
-                "SettingsCloudRetry" => int.TryParse(text, out var cloudRetries) ? value with { CloudRetryCount = cloudRetries } : value,
-                "SettingsCloudDownloadDirectory" => value with { CloudDownloadDirectory = text.Trim() },
-                // An empty box means "no limit", which is not the same as an unreadable one: only the latter
-                // becomes the sentinel the validator reports.
-                "SettingsCloudUploadLimit" => value with { CloudUploadLimitBytesPerSecond = ParseLimit(text) },
-                "SettingsCloudDownloadLimit" => value with { CloudDownloadLimitBytesPerSecond = ParseLimit(text) },
-                "SettingsMountCacheLimit" => value with { MountCacheMaxSizeBytes = ParseLimit(text) },
-                "SettingsCloudProxy" => value with { RcloneProxy = text.Trim() },
                 "SettingsIncludeRules" => value with { DefaultFilter = value.DefaultFilter with { Include = Lines(text) } },
                 "SettingsExcludeRules" => value with { DefaultFilter = value.DefaultFilter with { Exclude = Lines(text) } },
                 "SettingsArchiveDirectory" => value with { DefaultVersioning = value.DefaultVersioning with { ArchiveDirectory = text } },

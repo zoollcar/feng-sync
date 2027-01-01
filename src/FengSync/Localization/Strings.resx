@@ -1872,13 +1872,7 @@ Rclone：MIT License</value>
     <value>升序</value>
   </data>
   <data name="Mgr.AutoMount" xml:space="preserve">
-    <value>所选挂载在下次启动时自动挂载</value>
-  </data>
-  <data name="Mgr.AutoMountName" xml:space="preserve">
-    <value>所选挂载随应用启动自动挂载</value>
-  </data>
-  <data name="Mgr.AutoMountNoRecord" xml:space="preserve">
-    <value>这个挂载没有本应用的记录（可能由外部程序启动），因此无法设置自动挂载。</value>
+    <value>自动挂载</value>
   </data>
   <data name="Mgr.AutoMountNoRecordFor" xml:space="preserve">
     <value>没有找到 {0} 的挂载记录，无法设置自动挂载。</value>
@@ -1919,14 +1913,8 @@ Rclone：MIT License</value>
   <data name="Mgr.BulletField" xml:space="preserve">
     <value> · {0}：{1}</value>
   </data>
-  <data name="Mgr.BusyLogin" xml:space="preserve">
-    <value>正在登录…</value>
-  </data>
   <data name="Mgr.BusyNew" xml:space="preserve">
     <value>正在新建…</value>
-  </data>
-  <data name="Mgr.BusyOpen" xml:space="preserve">
-    <value>正在打开…</value>
   </data>
   <data name="Mgr.BusyRefresh" xml:space="preserve">
     <value>正在刷新…</value>
@@ -1944,7 +1932,7 @@ Rclone：MIT License</value>
     <value>已清理挂载缓存：{0} / {1} 个文件；其余正被挂载占用，已保留。</value>
   </data>
   <data name="Mgr.CannotReconnectProvider" xml:space="preserve">
-    <value>只有需要浏览器授权的端点可以重新登录；{0} 请直接编辑端点参数。</value>
+    <value>只有需要浏览器授权的端点可以重新认证；{0} 请直接编辑端点参数。</value>
   </data>
   <data name="Mgr.CheckDoneAllConnected" xml:space="preserve">
     <value>检查结束：{0} 个端点全部连接正常。</value>
@@ -2174,10 +2162,7 @@ Rclone：MIT License</value>
     <value>上传到 {0}:/{1}</value>
   </data>
   <data name="Mgr.EditEndpoint" xml:space="preserve">
-    <value>编辑端点</value>
-  </data>
-  <data name="Mgr.EditEndpointName" xml:space="preserve">
-    <value>编辑所选云盘端点</value>
+    <value>编辑端点…</value>
   </data>
   <data name="Mgr.EmptyTrashEllipsis" xml:space="preserve">
     <value>清空回收站…</value>
@@ -2203,9 +2188,6 @@ Rclone：MIT License</value>
   <data name="Mgr.EndpointRenamedWithProfiles" xml:space="preserve">
     <value>已将端点“{0}”重命名为“{1}”，并更新了 {2} 个同步任务的路径。</value>
   </data>
-  <data name="Mgr.EndpointRowLabel" xml:space="preserve">
-    <value>端点</value>
-  </data>
   <data name="Mgr.EndpointSortByName" xml:space="preserve">
     <value>云盘端点排序依据</value>
   </data>
@@ -2226,9 +2208,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.EndpointsFiltered" xml:space="preserve">
     <value>已按“{0}”过滤，显示 {1} / {2} 个端点。</value>
-  </data>
-  <data name="Mgr.EndpointsTab" xml:space="preserve">
-    <value>云盘端点</value>
   </data>
   <data name="Mgr.Export" xml:space="preserve">
     <value>导出…</value>
@@ -2361,9 +2340,6 @@ Rclone：MIT License</value>
   <data name="Mgr.JumpEndpointMissing" xml:space="preserve">
     <value>端点“{0}”已不在列表里，无法跳转。</value>
   </data>
-  <data name="Mgr.LeftTabsName" xml:space="preserve">
-    <value>云盘端点和挂载管理</value>
-  </data>
   <data name="Mgr.ListView" xml:space="preserve">
     <value>列表视图</value>
   </data>
@@ -2376,29 +2352,17 @@ Rclone：MIT License</value>
   <data name="Mgr.MountAction" xml:space="preserve">
     <value>挂载</value>
   </data>
-  <data name="Mgr.MountCount" xml:space="preserve">
-    <value>共发现 {0} 个挂载，其中 {1} 个由本应用启动。</value>
-  </data>
-  <data name="Mgr.MountEndpoint" xml:space="preserve">
-    <value>挂载选中端点…</value>
-  </data>
-  <data name="Mgr.MountEndpointName" xml:space="preserve">
-    <value>挂载所选云盘端点</value>
-  </data>
   <data name="Mgr.MountFailed" xml:space="preserve">
     <value>挂载失败：</value>
   </data>
   <data name="Mgr.MountHealthy" xml:space="preserve">
     <value>挂载点 {0} 当前可用，无需重新挂载。</value>
   </data>
-  <data name="Mgr.MountListName" xml:space="preserve">
-    <value>当前挂载列表</value>
+  <data name="Mgr.MountMenu" xml:space="preserve">
+    <value>挂载…</value>
   </data>
   <data name="Mgr.MountReconnectFailed" xml:space="preserve">
     <value>重新挂载失败：{0}</value>
-  </data>
-  <data name="Mgr.MountRefreshFailed" xml:space="preserve">
-    <value>刷新挂载失败：</value>
   </data>
   <data name="Mgr.MountRestoreFailed" xml:space="preserve">
     <value>恢复挂载失败：{0}</value>
@@ -2408,9 +2372,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.Mounting" xml:space="preserve">
     <value>正在挂载 {0} → {1}…</value>
-  </data>
-  <data name="Mgr.MountsTab" xml:space="preserve">
-    <value>挂载管理</value>
   </data>
   <data name="Mgr.MoveToTrash" xml:space="preserve">
     <value>移到回收站</value>
@@ -2450,9 +2411,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.NoMountRecordStore" xml:space="preserve">
     <value>本进程没有挂载记录存储，无法设置自动挂载。</value>
-  </data>
-  <data name="Mgr.NoMounts" xml:space="preserve">
-    <value>当前系统没有 rclone 挂载。</value>
   </data>
   <data name="Mgr.NoMountsToRestore" xml:space="preserve">
     <value>没有需要恢复的挂载。</value>
@@ -2544,12 +2502,6 @@ Rclone：MIT License</value>
   <data name="Mgr.PickDownloadFolder" xml:space="preserve">
     <value>选择下载目录</value>
   </data>
-  <data name="Mgr.PickEndpoint" xml:space="preserve">
-    <value>请先选择一个端点。</value>
-  </data>
-  <data name="Mgr.PickEndpointToEdit" xml:space="preserve">
-    <value>请先选择要编辑的端点。</value>
-  </data>
   <data name="Mgr.PickFilesToUpload" xml:space="preserve">
     <value>选择要上传的文件</value>
   </data>
@@ -2603,10 +2555,7 @@ Rclone：MIT License</value>
 </value>
   </data>
   <data name="Mgr.ReconnectEndpoint" xml:space="preserve">
-    <value>重新登录</value>
-  </data>
-  <data name="Mgr.ReconnectEndpointName" xml:space="preserve">
-    <value>重新登录所选云盘端点</value>
+    <value>重新认证</value>
   </data>
   <data name="Mgr.ReconnectMount" xml:space="preserve">
     <value>重新挂载</value>
@@ -2623,16 +2572,13 @@ Rclone：MIT License</value>
     <value>重新挂载</value>
   </data>
   <data name="Mgr.Reconnected" xml:space="preserve">
-    <value>“{0}”已重新登录。</value>
+    <value>“{0}”已重新认证。</value>
   </data>
   <data name="Mgr.ReconnectingInBrowser" xml:space="preserve">
-    <value>正在重新登录，请在浏览器完成授权…</value>
+    <value>正在重新认证，请在浏览器完成授权…</value>
   </data>
   <data name="Mgr.ReconnectingMount" xml:space="preserve">
     <value>正在重新挂载 {0}…</value>
-  </data>
-  <data name="Mgr.RecoveryRowLabel" xml:space="preserve">
-    <value>恢复</value>
   </data>
   <data name="Mgr.RecycleEllipsis" xml:space="preserve">
     <value>移到回收站…</value>
@@ -2651,9 +2597,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.RefreshListName" xml:space="preserve">
     <value>刷新云盘端点列表</value>
-  </data>
-  <data name="Mgr.RefreshMountsName" xml:space="preserve">
-    <value>刷新挂载列表</value>
   </data>
   <data name="Mgr.RemoteEndpointsTitle" xml:space="preserve">
     <value>远程端点</value>
@@ -2682,6 +2625,15 @@ Rclone：MIT License</value>
   <data name="Mgr.RenamingItem" xml:space="preserve">
     <value>正在重命名“{0}”…</value>
   </data>
+  <data name="Mgr.ResidualMounts" xml:space="preserve">
+    <value>残留挂载</value>
+  </data>
+  <data name="Mgr.ResidualMountsHint" xml:space="preserve">
+    <value>右键可取消本应用启动的挂载</value>
+  </data>
+  <data name="Mgr.ResidualMountsName" xml:space="preserve">
+    <value>残留挂载列表</value>
+  </data>
   <data name="Mgr.RestoreEllipsis" xml:space="preserve">
     <value>还原…</value>
   </data>
@@ -2706,9 +2658,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.SavingOrganization" xml:space="preserve">
     <value>正在保存分组与标签…</value>
-  </data>
-  <data name="Mgr.ScanningMounts" xml:space="preserve">
-    <value>正在扫描系统全部 rclone 挂载…</value>
   </data>
   <data name="Mgr.Search" xml:space="preserve">
     <value>搜索</value>
@@ -2746,9 +2695,6 @@ Rclone：MIT License</value>
   <data name="Mgr.SelectEndpointToDelete" xml:space="preserve">
     <value>请先选择要删除的端点。</value>
   </data>
-  <data name="Mgr.SelectEndpointToMount" xml:space="preserve">
-    <value>请先选择要挂载的端点。</value>
-  </data>
   <data name="Mgr.SelectEndpointToOrganize" xml:space="preserve">
     <value>请先选择要设置分组与标签的端点。</value>
   </data>
@@ -2764,9 +2710,6 @@ Rclone：MIT License</value>
   <data name="Mgr.SelectItemsToRecycle" xml:space="preserve">
     <value>请先选择要移到回收站的项目。</value>
   </data>
-  <data name="Mgr.SelectMountToUnmount" xml:space="preserve">
-    <value>请先选择要取消的挂载。</value>
-  </data>
   <data name="Mgr.SelectSingleItemToRename" xml:space="preserve">
     <value>请先选择要重命名的单个项目。</value>
   </data>
@@ -2776,8 +2719,17 @@ Rclone：MIT License</value>
   <data name="Mgr.SelectionProperties" xml:space="preserve">
     <value>所选项目的属性</value>
   </data>
+  <data name="Mgr.Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Mgr.SettingsApplied" xml:space="preserve">
+    <value>云盘管理设置已应用。</value>
+  </data>
   <data name="Mgr.SettingsLoadFailed" xml:space="preserve">
     <value>无法读取设置：{0}</value>
+  </data>
+  <data name="Mgr.SettingsName" xml:space="preserve">
+    <value>打开云盘管理设置</value>
   </data>
   <data name="Mgr.SomeMountsUnfinished" xml:space="preserve">
     <value>部分挂载未完成：
@@ -2797,9 +2749,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.StatusFailed" xml:space="preserve">
     <value>“{0}”{1}：{2}</value>
-  </data>
-  <data name="Mgr.Subtitle" xml:space="preserve">
-    <value>管理云盘端点与挂载，并浏览和传输文件。</value>
   </data>
   <data name="Mgr.TargetReadFailed" xml:space="preserve">
     <value>无法读取目标目录</value>
@@ -2854,9 +2803,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.UnmountFailed" xml:space="preserve">
     <value>取消挂载失败：</value>
-  </data>
-  <data name="Mgr.UnmountName" xml:space="preserve">
-    <value>取消所选挂载</value>
   </data>
   <data name="Mgr.Unmounted" xml:space="preserve">
     <value>已取消挂载：{0}。</value>
@@ -4404,6 +4350,9 @@ Rclone：MIT License</value>
   <data name="Settings.CloudRetry" xml:space="preserve">
     <value>失败自动重试次数</value>
   </data>
+  <data name="Settings.CloudWindowTitle" xml:space="preserve">
+    <value>云盘管理设置</value>
+  </data>
   <data name="Settings.ConflictAsk" xml:space="preserve">
     <value>每次询问</value>
   </data>
@@ -4439,6 +4388,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Settings.ExcludeRules" xml:space="preserve">
     <value>默认排除规则（每行一条）</value>
+  </data>
+  <data name="Settings.FailedMounts" xml:space="preserve">
+    <value>失效挂载</value>
   </data>
   <data name="Settings.HistoryForProfile" xml:space="preserve">
     <value>查看 Profile “{0}” 的运行历史。</value>
@@ -4482,7 +4434,7 @@ Rclone：MIT License</value>
     <value>程序设置</value>
   </data>
   <data name="Settings.MountCacheHint" xml:space="preserve">
-    <value>留空或填 0 表示不限制缓存大小（rclone 的默认值），缓存会一直增长到磁盘占满。这里是新建挂载的默认值，单个挂载可以在挂载对话框的“高级选项”里单独覆盖。缓存目录与占用大小在云盘管理窗口的挂载区域可以查看和清理。</value>
+    <value>留空或填 0 表示不限制缓存大小（rclone 的默认值），缓存会一直增长到磁盘占满。这里是新建挂载的默认值，单个挂载可以在挂载对话框的“高级选项”里单独覆盖。缓存目录、占用大小和清理按钮在云盘管理的设置里。</value>
   </data>
   <data name="Settings.MountCacheLimit" xml:space="preserve">
     <value>VFS 缓存上限</value>
@@ -4492,6 +4444,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Settings.NetworkRetry" xml:space="preserve">
     <value>网络失败重试次数</value>
+  </data>
+  <data name="Settings.NoFailedMounts" xml:space="preserve">
+    <value>当前没有失效的挂载。</value>
   </data>
   <data name="Settings.NoIncompleteLogs" xml:space="preserve">
     <value>没有未完成的同步作业日志。</value>
@@ -4504,9 +4459,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Settings.OpenAction" xml:space="preserve">
     <value>打开 {0}</value>
-  </data>
-  <data name="Settings.PageCloud" xml:space="preserve">
-    <value>云盘</value>
   </data>
   <data name="Settings.PageGeneral" xml:space="preserve">
     <value>常规</value>

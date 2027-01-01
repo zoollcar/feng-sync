@@ -56,16 +56,16 @@ public partial class RemoteEndpointManagerWindow : Window
     /// <summary>Every endpoint as loaded, before the search box and the sort choice are applied.</summary>
     private readonly List<CloudEndpointRow> _loaded = [];
     private readonly ObservableCollection<MountInfo> _mounts = [];
+    /// <summary>Live mounts that cannot be matched to a row in the endpoint list: an endpoint that was
+    /// deleted, or a mount another program started. Only these are drawn at the bottom of the endpoint tab;
+    /// a normal mount belongs to its endpoint row and is not repeated.</summary>
+    private readonly ObservableCollection<MountInfo> _residualMounts = [];
     /// <summary>
     /// The last classification of the remembered mounts: which could be put back, which are already live, and
     /// why. Kept rather than re-derived per click, because deriving it costs a scan plus a registry probe and
-    /// the 一键恢复 button, the auto-mount box and 重新挂载 all read from the same answer.
+    /// the row menu's 自动挂载 item reads the record from the same answer.
     /// </summary>
     private IReadOnlyList<MountRestorePlanItem> _restorePlan = [];
-    /// <summary>The cache measurement the last refresh took, so 清理缓存 confirms against the same numbers.</summary>
-    private MountCacheUsage? _cacheUsage;
-    /// <summary>True while the window itself writes the auto-mount box, which raises the event it handles.</summary>
-    private bool _applyingAutoMount;
     /// <summary>Probed once per window: WinFsp is installed for this session or it is not.</summary>
     private readonly bool _winFspInstalled = WinFspDetector.Detect().Installed;
     private readonly RangeObservableCollection<CloudFileEntry> _entries = [];
@@ -176,7 +176,7 @@ public partial class RemoteEndpointManagerWindow : Window
         InitializeComponent();
         FitToWorkingArea();
         EndpointList.ItemsSource = _accounts;
-        MountsList.ItemsSource = _mounts;
+        ResidualMountsList.ItemsSource = _residualMounts;
         FileList.ItemsSource = _entries;
         _listView = FileList.View;
         _tileConverter = (CloudTileSourceConverter)Resources["CloudTileConverter"];
@@ -194,7 +194,8 @@ public partial class RemoteEndpointManagerWindow : Window
     }
 
     private CloudEndpointAccount? Selected => (EndpointList.SelectedItem as CloudEndpointRow)?.Account;
-    private MountInfo? SelectedMount => MountsList.SelectedItem as MountInfo;
+    private MountInfo? SelectedResidualMount => ResidualMountsList.SelectedItem as MountInfo;
+    internal IReadOnlyList<MountInfo> ResidualMounts => [.. _residualMounts];
 
     /// <summary>
     /// Shrinks the window to what the screen can actually give it, before it is shown.
@@ -445,7 +446,6 @@ public partial class RemoteEndpointManagerWindow : Window
         // whose endpoint the search box just hid has to leave the list, and come back when it does.
         RefreshBookmarkLists();
         UpdateEndpointButtons();
-        UpdateMountButtons();
         UpdateBrowserEmptyState();
         // Decided here rather than left to the selection event: re-arranging may have moved the selection to
         // another endpoint, and the events it raised along the way were about states nobody asked for.
@@ -484,203 +484,113 @@ public partial class RemoteEndpointManagerWindow : Window
     {
         try
         {
-            MountStatus.Text = Tr.F("Mgr.ScanningMounts");
             var mounts = await _mountService.ScanAsync();
             _mounts.Clear();
             foreach (var mount in mounts) _mounts.Add(mount);
-            MountStatus.Text = _mounts.Count == 0
-                ? Tr.F("Mgr.NoMounts")
-                : Tr.Format("Mgr.MountCount", _mounts.Count, _mounts.Count(m => m.Origin == MountOrigin.FengSyncManaged));
-            await RefreshMountRecoveryAsync(mounts);
+            UpdateResidualMounts();
+            await RefreshMountPlanAsync(mounts);
         }
-        catch (Exception ex) { MountStatus.Text = Tr.Format("Mgr.MountScanFailed", RcloneUiError.Describe(ex, "mount-scan")); }
-        UpdateMountButtons();
+        catch (Exception ex)
+        {
+            _mounts.Clear();
+            UpdateResidualMounts();
+            StatusText.Text = Tr.Format("Mgr.MountScanFailed", RcloneUiError.Describe(ex, "mount-scan"));
+        }
     }
 
     /// <summary>
-    /// Recomputes what could be put back and how much disk the shared VFS cache holds. Both belong to the same
-    /// refresh because both describe state that outlives a single mount: a remembered mount with no live
-    /// process, and a cache directory the daemon owns rather than any one mount owning it.
+    /// Recomputes which recorded mounts could be put back. The recovery buttons live in the cloud manager's
+    /// own settings, but the endpoint row menu still needs the records for its 自动挂载 check mark.
     /// </summary>
-    private async Task RefreshMountRecoveryAsync(IReadOnlyList<MountInfo> mounts)
+    private async Task RefreshMountPlanAsync(IReadOnlyList<MountInfo> mounts)
     {
         var records = _mountService.Records is null ? [] : await _mountService.Records.LoadAsync();
         _restorePlan = MountRecovery.Plan(records, mounts.Select(mount => mount.MountPoint).ToList(), _winFspInstalled);
-        MountPendingText.Text = MountRecovery.DescribePending(_restorePlan.Count(item => item.CanRestore));
-
-        // Measured off the UI thread: the cache can hold tens of thousands of files and the list refresh runs
-        // on every endpoint refresh, so a synchronous walk here would show up as a stutter.
-        var usage = await Task.Run(() => MountCacheInspector.Measure(MountOptions.CacheRoot));
-        _cacheUsage = usage;
-        MountCacheText.Text = MountCacheInspector.Describe(usage, _settings.MountCacheMaxSizeBytes);
-    }
-
-    private void UpdateMountButtons()
-    {
-        MountSelectedEndpointButton.IsEnabled = Selected is not null && !_mountBusy;
-        UnmountMountButton.IsEnabled = SelectedMount?.CanUnmount == true && !_mountBusy;
-        RefreshMountsButton.IsEnabled = !_mountBusy;
-        RestoreMountsButton.IsEnabled = _restorePlan.Any(item => item.CanRestore) && !_mountBusy;
-        // Only Feng Sync's own mount can be re-created: an external one has no record of the options it was
-        // started with, and re-mounting it under our own daemon would change who owns it.
-        ReconnectMountButton.IsEnabled = SelectedMount is { CanUnmount: true, IsHealthy: false } && !_mountBusy;
-        ClearMountCacheButton.IsEnabled = !_mountBusy;
-        UpdateAutoMountBox();
     }
 
     /// <summary>
-    /// Points the auto-mount box at the selected mount's record. A mount with no record — an external one, or
-    /// one started before records existed — cannot be made automatic, and the box says so by being disabled
-    /// rather than by accepting a tick that would go nowhere.
+    /// Rebuilds the residual list. A normal mount — one Feng Sync started for an endpoint that is still in the
+    /// list — belongs to its endpoint row and is not repeated here; only orphans and mounts owned by another
+    /// program show up, and the panel collapses completely when there are none.
     /// </summary>
-    private void UpdateAutoMountBox()
+    private void UpdateResidualMounts()
     {
-        _applyingAutoMount = true;
-        try
-        {
-            var mount = SelectedMount;
-            var record = mount is null ? null : FindRecord(mount.MountPoint);
-            AutoMountBox.IsEnabled = record is not null && mount!.CanUnmount && !_mountBusy;
-            AutoMountBox.IsChecked = record?.AutoMount == true;
-            AutoMountBox.ToolTip = mount is not null && record is null
-                ? Tr.F("Mgr.AutoMountNoRecord")
-                : null;
-        }
-        finally { _applyingAutoMount = false; }
+        var residual = SelectResidualMounts(_mounts, _loaded.Select(row => row.Account.Name));
+        _residualMounts.Clear();
+        foreach (var mount in residual) _residualMounts.Add(mount);
+        ResidualMountsPanel.Visibility = _residualMounts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    internal static IReadOnlyList<MountInfo> SelectResidualMounts(IEnumerable<MountInfo> mounts, IEnumerable<string> endpointNames)
+    {
+        var known = new HashSet<string>(endpointNames, StringComparer.OrdinalIgnoreCase);
+        return mounts.Where(mount => mount.Origin != MountOrigin.FengSyncManaged
+            || !known.Contains(mount.RemoteName)).ToList();
     }
 
     private MountRecord? FindRecord(string mountPoint) => _restorePlan
         .Select(item => item.Record)
         .FirstOrDefault(record => string.Equals(record.MountPoint, mountPoint, StringComparison.OrdinalIgnoreCase));
 
-    private async void RestoreMounts_Click(object sender, RoutedEventArgs e)
+    private MountInfo? FindManagedMount(string remoteName) => _mounts.FirstOrDefault(mount =>
+        mount.Origin == MountOrigin.FengSyncManaged && mount.CanUnmount
+        && string.Equals(mount.RemoteName, remoteName, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The record for an endpoint: the live mount's record first, then any remembered mount naming
+    /// that remote, so 自动挂载 can still be prepared while a mount is temporarily not running.</summary>
+    private MountRecord? FindRecordForEndpoint(string remoteName)
     {
-        if (_mountBusy) return;
-        var restorable = _restorePlan.Where(item => item.CanRestore).ToList();
-        if (restorable.Count == 0) { MountStatus.Text = Tr.F("Mgr.NoMountsToRestore"); return; }
-        var detail = string.Join("\n", restorable.Select(item => $" · {item.Record.RemoteName} → {item.Record.MountPoint}"));
-        if (!TextPrompt.Confirm(this, Tr.F("Mgr.RestoreMountsTitle"), Tr.Format("Mgr.RestoreMountsPrompt", restorable.Count, detail))) return;
-        _mountBusy = true;
-        UpdateMountButtons();
-        MountStatus.Text = Tr.Format("Mgr.RestoringMounts", restorable.Count);
-        try
-        {
-            var outcome = await MountRestore.RunAsync(_mountService, _restorePlan);
-            await RefreshMountsAsync();
-            // A partial restore is reported as partial: saying "已恢复" while some endpoints stayed down would
-            // hide exactly the failure the user has to act on.
-            MountStatus.Text = outcome.Failed == 0
-                ? outcome.Describe()
-                : outcome.Describe() + "\n" + string.Join("\n", outcome.Failures.Select(failure => " · " + failure));
-        }
-        catch (Exception ex) { MountStatus.Text = Tr.Format("Mgr.MountRestoreFailed", RcloneUiError.Describe(ex, "mount-restore")); }
-        finally { _mountBusy = false; UpdateMountButtons(); }
+        if (FindManagedMount(remoteName) is { } mount && FindRecord(mount.MountPoint) is { } live) return live;
+        return _restorePlan.Select(item => item.Record)
+            .FirstOrDefault(record => string.Equals(record.RemoteName, remoteName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new CloudManagerSettingsWindow(_settings, ApplyCloudSettingsAsync, _mountService) { Owner = this };
+        dialog.ShowDialog();
+        CloudTransferPolicy.Apply(_transfers, _settings);
+        await RefreshMountsAsync();
     }
 
     /// <summary>
-    /// Re-creates a mount whose point is no longer usable. Never automatic: a silent background remount would
-    /// hide the outage the user needs to see, and a mount whose network is down would be re-created forever.
+    /// Saves only the fields this window edits onto the latest stored snapshot, so a general-settings save in
+    /// another window between opening the manager and applying here is not silently overwritten.
     /// </summary>
-    private async void ReconnectMount_Click(object sender, RoutedEventArgs e)
+    private async Task ApplyCloudSettingsAsync(ApplicationSettings edited)
     {
-        var mount = SelectedMount;
-        if (mount is null) { MountStatus.Text = Tr.F("Mgr.PickMountToReconnect"); return; }
-        if (_mountBusy) return;
-        if (!mount.CanUnmount)
+        var store = new SettingsStore();
+        var latest = (await store.LoadAsync()).Settings;
+        var merged = latest with
         {
-            MessageBox.Show(Tr.F("Mgr.ExternalMountNotice"), Tr.F("Mgr.ReconnectMountTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        if (mount.IsHealthy) { MountStatus.Text = Tr.Format("Mgr.MountHealthy", mount.MountPoint); return; }
-        if (!TextPrompt.Confirm(this, Tr.F("Mgr.ReconnectMountTitle"), MountReconnect.Explain(mount) + "\n\n" + Tr.F("Mgr.ReconnectMountTail"), danger: true)) return;
-
-        var record = FindRecord(mount.MountPoint);
-        var target = record is null
-            ? new MountTarget(mount.RemoteName, mount.Provider, mount.MountPoint, mount.Kind)
-            : new MountTarget(record.RemoteName, record.Provider, record.MountPoint, record.Kind, record.RootPath);
-        _mountBusy = true;
-        UpdateMountButtons();
-        MountStatus.Text = Tr.Format("Mgr.ReconnectingMount", mount.MountPoint);
-        try
+            CloudMaxConcurrentTransfers = edited.CloudMaxConcurrentTransfers,
+            CloudRetryCount = edited.CloudRetryCount,
+            CloudUploadLimitBytesPerSecond = edited.CloudUploadLimitBytesPerSecond,
+            CloudDownloadLimitBytesPerSecond = edited.CloudDownloadLimitBytesPerSecond,
+            CloudTransferTimeWindow = edited.CloudTransferTimeWindow,
+            CloudAfterTransfer = edited.CloudAfterTransfer,
+            RcloneProxy = edited.RcloneProxy,
+            CloudDownloadDirectory = edited.CloudDownloadDirectory,
+            CloudUploadConflict = edited.CloudUploadConflict,
+            CloudNotifyOnCompletion = edited.CloudNotifyOnCompletion,
+            CloudResumeOnStartup = edited.CloudResumeOnStartup,
+            MountCacheMaxSizeBytes = edited.MountCacheMaxSizeBytes
+        };
+        await store.SaveAsync(merged);
+        _settings = merged;
+        CloudTransferPolicy.Apply(_transfers, merged);
+        if (AppServices.TryCurrent?.CloudTransfers is { } queue)
         {
-            // forget: false — a reconnect is not the user saying they no longer want this mount, so the record
-            // (and its auto-mount choice) has to survive the unmount half.
-            var stopped = await _mountService.UnmountAsync(mount, forget: false);
-            if (!stopped.AllStopped)
-            {
-                MountStatus.Text = Tr.F("Mgr.ReconnectAborted") + "\n"
-                    + string.Join("\n", stopped.Failures.Select(failure => Tr.Format("Mgr.BulletField", failure.MountPoint, failure.Reason)));
-                return;
-            }
-            var result = await _mountService.MountAsync(new MountRequest(target, record?.Options));
-            await RefreshMountsAsync();
-            MountStatus.Text = DescribeMount(target, result);
+            queue.ResumeMinimumBytes = merged.DefaultResumeMinimumBytes;
+            queue.Concurrency = merged.CloudMaxConcurrentTransfers;
+            queue.MaxRetries = merged.CloudRetryCount;
         }
-        catch (Exception ex)
-        {
-            var message = RcloneUiError.Describe(ex, "mount-reconnect");
-            MountStatus.Text = Tr.Format("Mgr.MountReconnectFailed", message);
-            MessageBox.Show(message, Tr.F("Mgr.ReconnectMountTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally { _mountBusy = false; UpdateMountButtons(); }
-    }
-
-    /// <summary>
-    /// Empties the daemon-wide VFS cache. Confirmed first and described as global, because it is: rclone fixes
-    /// its cache root once per process, so "clear the cache" cannot mean "clear this mount's cache", and the
-    /// next read of anything cached re-downloads it.
-    /// </summary>
-    private async void ClearMountCache_Click(object sender, RoutedEventArgs e)
-    {
-        if (_mountBusy) return;
-        var usage = _cacheUsage ?? MountCacheInspector.Measure(MountOptions.CacheRoot);
-        if (usage.IsEmpty) { MountStatus.Text = Tr.Format("Mgr.CacheAlreadyEmpty", usage.Root); return; }
-        if (!TextPrompt.Confirm(this, Tr.F("Mgr.ClearCacheTitle"),
-            Tr.Format("Mgr.ClearCachePrompt", usage.Files, ByteSize.Format(usage.Bytes), usage.Root),
-            danger: true)) return;
-        _mountBusy = true;
-        UpdateMountButtons();
-        MountStatus.Text = Tr.F("Mgr.ClearingCache");
-        try
-        {
-            var removed = await Task.Run(() => MountCacheInspector.Clear(usage.Root));
-            await RefreshMountsAsync();
-            MountStatus.Text = removed == usage.Files
-                ? Tr.Format("Mgr.CacheCleared", removed)
-                : Tr.Format("Mgr.CacheClearedPartial", removed, usage.Files);
-        }
-        catch (Exception ex) { MountStatus.Text = Tr.Format("Mgr.CacheClearFailed", RcloneUiError.Describe(ex, "mount-cache-clear")); }
-        finally { _mountBusy = false; UpdateMountButtons(); }
-    }
-
-    private async void AutoMount_Changed(object sender, RoutedEventArgs e)
-    {
-        if (_applyingAutoMount) return;
-        var mount = SelectedMount;
-        if (mount is null) return;
-        if (_mountService.Records is null) { MountStatus.Text = Tr.F("Mgr.NoMountRecordStore"); return; }
-        var wanted = AutoMountBox.IsChecked == true;
-        try
-        {
-            var saved = await _mountService.Records.SetAutoMountAsync(mount.MountPoint, wanted);
-            MountStatus.Text = saved
-                ? (wanted
-                    ? Tr.Format("Mgr.AutoMountOn", mount.MountPoint)
-                    : Tr.Format("Mgr.AutoMountOff", mount.MountPoint))
-                : Tr.Format("Mgr.AutoMountNoRecordFor", mount.MountPoint);
-            await RefreshMountRecoveryAsync(_mounts.ToList());
-        }
-        catch (Exception ex)
-        {
-            MountStatus.Text = Tr.Format("Mgr.AutoMountSaveFailed", RcloneUiError.Describe(ex, "mount-auto-mount"));
-            UpdateAutoMountBox();
-        }
+        StatusText.Text = Tr.F("Mgr.SettingsApplied");
     }
 
     private async void EndpointList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateEndpointButtons();
-        UpdateMountButtons();
         UpdateBrowserEmptyState();
         // A re-arrange raises this event several times over, with a selection that is momentarily nothing at
         // all. Those are not gestures, and the re-arrange follows up on its own once it is finished.
@@ -691,8 +601,6 @@ public partial class RemoteEndpointManagerWindow : Window
         await FollowSelectionAsync();
     }
 
-    private void MountsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateMountButtons();
-
     /// <summary>
     /// Keeps the endpoint actions in step with the selection. Only a provider whose descriptor requires a
     /// browser authorization can be re-authorized, so the button is hidden for the rest rather than failing
@@ -701,12 +609,10 @@ public partial class RemoteEndpointManagerWindow : Window
     /// </summary>
     private void UpdateEndpointButtons()
     {
-        EditButton.IsEnabled = Selected is not null;
         // Follows the rows on screen rather than everything that was loaded: the button sits beside the
         // search box, and its status line reports how many it probed, so a filter that is not applied would
         // make the two disagree.
         CheckAllButton.IsEnabled = _accounts.Count > 0;
-        ReconnectButton.Visibility = NeedsReconnect(Selected) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -782,10 +688,9 @@ public partial class RemoteEndpointManagerWindow : Window
         });
     }
 
-    private async void Edit_Click(object sender, RoutedEventArgs e)
+    private async Task EditEndpointAsync(CloudEndpointAccount account)
     {
-        if (Selected is not CloudEndpointAccount account) { StatusText.Text = Tr.F("Mgr.PickEndpointToEdit"); return; }
-        await RunBusyAsync(EditButton, Tr.F("Mgr.BusyOpen"), Tr.F("Mgr.LoadingEndpointParams"), async () =>
+        await RunBusyAsync(null, null, Tr.F("Mgr.LoadingEndpointParams"), async () =>
         {
             // Read the parameters before opening the form: an edit form must show the settings rclone
             // actually holds, not the subset the endpoint list displays.
@@ -798,13 +703,12 @@ public partial class RemoteEndpointManagerWindow : Window
         });
     }
 
-    private async void Reconnect_Click(object sender, RoutedEventArgs e)
+    private async Task ReconnectEndpointAsync(CloudEndpointAccount account)
     {
-        if (Selected is not CloudEndpointAccount account) { StatusText.Text = Tr.F("Mgr.PickEndpoint"); return; }
         var kind = KindOf(account);
         if (!CloudProviderCatalog.RequiresOAuth(kind))
         { StatusText.Text = Tr.Format("Mgr.CannotReconnectProvider", CloudEndpointService.DisplayName(kind)); return; }
-        await RunBusyAsync(ReconnectButton, Tr.F("Mgr.BusyLogin"), Tr.F("Mgr.ReconnectingInBrowser"), async () =>
+        await RunBusyAsync(null, null, Tr.F("Mgr.ReconnectingInBrowser"), async () =>
         {
             var progress = new Progress<string>(message => StatusText.Text = message);
             await CloudEndpointService.ReconnectAsync(kind, account.Name, progress);
@@ -1160,6 +1064,41 @@ public partial class RemoteEndpointManagerWindow : Window
         // Built in code, so nothing in the XAML names it for UI Automation; the ids are what let the desktop
         // scenario reach it in the real shell, exactly as CloudRowMenu does for the file list.
         AutomationProperties.SetAutomationId(menu, "CloudEndpointMenu");
+        var mount = FindManagedMount(account.Name);
+        if (mount is null)
+        {
+            var mountItem = Add(menu, Tr.F("Mgr.MountMenu"), () => MountEndpointAsync(account));
+            AutomationProperties.SetAutomationId(mountItem, "CloudEndpointMenuMount");
+        }
+        else
+        {
+            var unmountItem = Add(menu, Tr.F("Mgr.Unmount"), () => UnmountMountAsync(mount));
+            AutomationProperties.SetAutomationId(unmountItem, "CloudEndpointMenuUnmount");
+        }
+        var record = FindRecordForEndpoint(account.Name);
+        var autoMount = new MenuItem
+        {
+            Header = Tr.F("Mgr.AutoMount"),
+            IsCheckable = true,
+            IsChecked = record?.AutoMount == true,
+            IsEnabled = record is not null && !_mountBusy,
+            ToolTip = record is null ? Tr.Format("Mgr.AutoMountNoRecordFor", account.Name) : null
+        };
+        if (record is not null)
+            autoMount.Click += async (_, _) => await SaveAutoMountAsync(record, autoMount.IsChecked == true);
+        AutomationProperties.SetAutomationId(autoMount, "CloudEndpointMenuAutoMount");
+        menu.Items.Add(autoMount);
+        menu.Items.Add(new Separator());
+        var edit = Add(menu, Tr.F("Mgr.EditEndpoint"), () => EditEndpointAsync(account));
+        AutomationProperties.SetAutomationId(edit, "CloudEndpointMenuEdit");
+        // Only a provider whose descriptor requires browser authorization gets this entry: for SFTP/S3 it
+        // would be a dead end, the same rule the old button followed.
+        if (NeedsReconnect(account))
+        {
+            var reconnect = Add(menu, Tr.F("Mgr.ReconnectEndpoint"), () => ReconnectEndpointAsync(account));
+            AutomationProperties.SetAutomationId(reconnect, "CloudEndpointMenuReconnect");
+        }
+        menu.Items.Add(new Separator());
         AutomationProperties.SetAutomationId(Add(menu, Tr.F("Mgr.CheckEndpoint"), CheckEndpointAsync), "CloudEndpointMenuCheck");
         menu.Items.Add(new Separator());
         AutomationProperties.SetAutomationId(Add(menu, Tr.F("Mgr.RenameEllipsis"), RenameEndpointAsync), "CloudEndpointMenuRename");
@@ -1171,6 +1110,46 @@ public partial class RemoteEndpointManagerWindow : Window
         AutomationProperties.SetAutomationId(delete, "CloudEndpointMenuDelete");
         return menu;
     }
+
+    private async Task SaveAutoMountAsync(MountRecord record, bool wanted)
+    {
+        if (_mountService.Records is null) { StatusText.Text = Tr.F("Mgr.NoMountRecordStore"); return; }
+        try
+        {
+            var saved = await _mountService.Records.SetAutoMountAsync(record.MountPoint, wanted);
+            StatusText.Text = saved
+                ? (wanted ? Tr.Format("Mgr.AutoMountOn", record.MountPoint) : Tr.Format("Mgr.AutoMountOff", record.MountPoint))
+                : Tr.Format("Mgr.AutoMountNoRecordFor", record.MountPoint);
+            await RefreshMountPlanAsync(_mounts.ToList());
+        }
+        catch (Exception ex) { StatusText.Text = Tr.Format("Mgr.AutoMountSaveFailed", RcloneUiError.Describe(ex, "mount-auto-mount")); }
+    }
+
+    private void ResidualMountsList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(ResidualMountsList, (DependencyObject)e.OriginalSource) is not ListBoxItem row) return;
+        row.IsSelected = true;
+        row.Focus();
+    }
+
+    private void ResidualMountsList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (BuildResidualMountMenu() is not { } menu) { e.Handled = true; return; }
+        ResidualMountsList.ContextMenu = menu;
+    }
+
+    internal ContextMenu? BuildResidualMountMenu()
+    {
+        if (SelectedResidualMount is not { } mount) return null;
+        var menu = new ContextMenu();
+        AutomationProperties.SetAutomationId(menu, "CloudResidualMountMenu");
+        var unmount = Add(menu, Tr.F("Mgr.Unmount"), () => UnmountMountAsync(mount));
+        unmount.IsEnabled = mount.CanUnmount;
+        if (!mount.CanUnmount) unmount.ToolTip = Tr.F("Mgr.ExternalMountManaged");
+        AutomationProperties.SetAutomationId(unmount, "CloudResidualMenuUnmount");
+        return menu;
+    }
+
 
     /// <summary>
     /// The row-menu form: the command has no button of its own to show the busy text on, so the status line is
@@ -1203,19 +1182,8 @@ public partial class RemoteEndpointManagerWindow : Window
         }
     }
 
-    private async void RefreshMounts_Click(object sender, RoutedEventArgs e)
+    private async Task MountEndpointAsync(CloudEndpointAccount account)
     {
-        if (_mountBusy) return;
-        _mountBusy = true;
-        UpdateMountButtons();
-        try { await RefreshMountsAsync(); }
-        catch (Exception ex) { MountStatus.Text = Tr.F("Mgr.MountRefreshFailed") + RcloneUiError.Describe(ex, "mount-refresh"); }
-        finally { _mountBusy = false; UpdateMountButtons(); }
-    }
-
-    private async void MountSelectedEndpoint_Click(object sender, RoutedEventArgs e)
-    {
-        if (Selected is not CloudEndpointAccount account) { MountStatus.Text = Tr.F("Mgr.SelectEndpointToMount"); return; }
         if (_mountBusy) return;
         var provider = CloudEndpointService.DisplayName(CloudEndpointService.KindFromRcloneType(account.Type));
         var dialog = new MountPickerDialog(
@@ -1224,21 +1192,20 @@ public partial class RemoteEndpointManagerWindow : Window
         if (dialog.ShowDialog() != true) return;
         var request = new MountRequest(dialog.SelectedTarget!, dialog.SelectedOptions);
         _mountBusy = true;
-        UpdateMountButtons();
-        MountStatus.Text = Tr.Format("Mgr.Mounting", account.Name, request.Target.MountPoint);
+        StatusText.Text = Tr.Format("Mgr.Mounting", account.Name, request.Target.MountPoint);
         try
         {
             var result = await _mountService.MountAsync(request);
             await RefreshMountsAsync();
-            MountStatus.Text = DescribeMount(request.Target, result);
+            StatusText.Text = DescribeMount(request.Target, result);
         }
         catch (Exception ex)
         {
             var message = RcloneUiError.Describe(ex, "mount-create");
-            MountStatus.Text = Tr.F("Mgr.MountFailed") + message;
+            StatusText.Text = Tr.F("Mgr.MountFailed") + message;
             MessageBox.Show(message, Tr.F("Mgr.MountAction"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { _mountBusy = false; UpdateMountButtons(); }
+        finally { _mountBusy = false; }
     }
 
     /// <summary>
@@ -1249,10 +1216,8 @@ public partial class RemoteEndpointManagerWindow : Window
     private static string DescribeMount(MountTarget target, MountResult result) =>
         MountStatusLine.Describe(target, result);
 
-    private async void UnmountMount_Click(object sender, RoutedEventArgs e)
+    private async Task UnmountMountAsync(MountInfo mount)
     {
-        var mount = SelectedMount;
-        if (mount is null) { MountStatus.Text = Tr.F("Mgr.SelectMountToUnmount"); return; }
         if (_mountBusy) return;
         if (!mount.CanUnmount)
         {
@@ -1261,16 +1226,15 @@ public partial class RemoteEndpointManagerWindow : Window
         }
         if (!TextPrompt.Confirm(this, Tr.F("Mgr.Unmount"), Tr.Format("Mgr.ConfirmUnmount", mount.Display), danger: true)) return;
         _mountBusy = true;
-        UpdateMountButtons();
-        MountStatus.Text = Tr.Format("Mgr.Unmounting", mount.MountPoint);
+        StatusText.Text = Tr.Format("Mgr.Unmounting", mount.MountPoint);
         try
         {
             var result = await _mountService.UnmountAsync(mount);
-            if (result.AllStopped) { MountStatus.Text = Tr.Format("Mgr.Unmounted", mount.MountPoint); }
+            if (result.AllStopped) { StatusText.Text = Tr.Format("Mgr.Unmounted", mount.MountPoint); }
             else
             {
                 var detail = string.Join("\n", result.Failures.Select(f => $" · {f.MountPoint}（PID {f.Pid}）：{f.Reason}"));
-                MountStatus.Text = Tr.F("Mgr.SomeMountsUnfinished") + detail;
+                StatusText.Text = Tr.F("Mgr.SomeMountsUnfinished") + detail;
                 MessageBox.Show(Tr.F("Mgr.SomeMountsUnfinished") + detail, Tr.F("Mgr.Unmount"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             await RefreshMountsAsync();
@@ -1278,11 +1242,12 @@ public partial class RemoteEndpointManagerWindow : Window
         catch (Exception ex)
         {
             var message = RcloneUiError.Describe(ex, "mount-remove");
-            MountStatus.Text = Tr.F("Mgr.UnmountFailed") + message;
+            StatusText.Text = Tr.F("Mgr.UnmountFailed") + message;
             MessageBox.Show(message, Tr.F("Mgr.Unmount"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
-        finally { _mountBusy = false; UpdateMountButtons(); }
+        finally { _mountBusy = false; }
     }
+
 
     // ---- Browsing ----
 

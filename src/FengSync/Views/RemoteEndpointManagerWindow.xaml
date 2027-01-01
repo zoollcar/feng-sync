@@ -102,22 +102,21 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <StackPanel>
-                <TextBlock Text="{Binding [Mgr.WindowTitle], Source={l:Lang}}" Style="{StaticResource DisplayTitleTextStyle}" />
-                <TextBlock Text="{Binding [Mgr.Subtitle], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-            </StackPanel>
-            <TabControl Grid.Row="1" x:Name="LeftTabs" Margin="0,12,0,0"
-                        AutomationProperties.AutomationId="CloudLeftTabs"
-                        AutomationProperties.Name="{Binding [Mgr.LeftTabsName], Source={l:Lang}}">
-                <TabItem Header="{Binding [Mgr.EndpointsTab], Source={l:Lang}}"
-                         AutomationProperties.AutomationId="CloudEndpointsTab"
-                         AutomationProperties.Name="{Binding [Mgr.EndpointsTab], Source={l:Lang}}">
-                    <Grid Margin="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [Mgr.WindowTitle], Source={l:Lang}}" Style="{StaticResource DisplayTitleTextStyle}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" x:Name="SettingsButton" AutomationProperties.AutomationId="CloudManagerSettings" AutomationProperties.Name="{Binding [Mgr.SettingsName], Source={l:Lang}}" Content="{Binding [Mgr.Settings], Source={l:Lang}}" Click="Settings_Click" Style="{StaticResource TertiaryButtonStyle}" />
+            </Grid>
+            <Grid Grid.Row="1" Margin="8,12,8,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                         <!-- The query line: what the list is showing, and nothing that changes it. It used to
                              also carry 测试全部 / 导入 / 导出 / 导出诊断, which is why it wrapped into three lines
                              and pushed the widest action button into the next column. Those four moved to the
@@ -126,13 +125,14 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{Binding [Mgr.Search], Source={l:Lang}}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" x:Name="EndpointSearchBox" AutomationProperties.AutomationId="CloudEndpointSearch" AutomationProperties.Name="{Binding [Mgr.SearchEndpointsName], Source={l:Lang}}" Margin="8,0,0,0" Padding="8,6,8,6" TextChanged="EndpointSearch_TextChanged" />
                             <TextBlock Grid.Column="2" Text="{Binding [Mgr.Sort], Source={l:Lang}}" VerticalAlignment="Center" Margin="12,0,0,0" />
                             <ComboBox Grid.Column="3" x:Name="EndpointSortBox" AutomationProperties.AutomationId="CloudEndpointSort" AutomationProperties.Name="{Binding [Mgr.EndpointSortByName], Source={l:Lang}}" Margin="8,0,0,0" SelectionChanged="EndpointSort_Changed" />
                             <Button Grid.Column="4" x:Name="EndpointSortDirectionButton" AutomationProperties.AutomationId="CloudEndpointSortDirection" AutomationProperties.Name="{Binding [Mgr.ToggleEndpointSortDirectionName], Source={l:Lang}}" Content="{Binding [Mgr.Ascending], Source={l:Lang}}" Click="EndpointSortDirection_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
+                            <Button Grid.Column="5" x:Name="NewButton" AutomationProperties.AutomationId="NewCloudEndpoint" AutomationProperties.Name="{Binding [Mgr.NewEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.NewEndpoint], Source={l:Lang}}" Click="New_Click" Margin="12,0,0,0" Style="{StaticResource PrimaryButtonStyle}" />
                         </Grid>
                         <!-- The tab's own list, which takes whatever the toolbar rows leave. Its row
                              template is a shared resource: the mount tab draws the same four-line row for the
@@ -142,10 +142,11 @@
                              of buttons that are mostly off was the wrong shape for them — and 删除 is a red
                              button that destroys an endpoint, which does not belong on a strip of everyday ones. -->
                         <ListBox Grid.Row="1" x:Name="EndpointList" AutomationProperties.AutomationId="CloudEndpointList" AutomationProperties.Name="{Binding [Mgr.EndpointListName], Source={l:Lang}}" BorderThickness="0" Margin="0,8,0,0" MinHeight="120" SelectionMode="Single" SelectionChanged="EndpointList_SelectionChanged" ContextMenuOpening="EndpointList_ContextMenuOpening" PreviewMouseRightButtonDown="EndpointList_PreviewMouseRightButtonDown" ItemTemplate="{StaticResource EndpointRowTemplate}" />
-                        <!-- Two labelled rows, down from four. 工具 is a question about every endpoint; 端点 is how
-                             one comes to exist. The 整理 and 同步 rows are gone: the first became the row menu, the
-                             second duplicated the main window's 新建同步. Still WrapPanels, because the column is
-                             responsive and a row must be able to take a second line rather than be clipped. -->
+                        <!-- 工具 is a question about every endpoint. The actions that need a row picked first
+                             live on the row menu (see BuildEndpointMenu); 新建端点 sits beside the query row,
+                             because it is the one endpoint command that needs no selection. Still a WrapPanel,
+                             because the column is responsive and a row must be able to take a second line
+                             rather than be clipped. -->
                         <StackPanel Grid.Row="2" Margin="0,10,0,0">
                             <!-- 工具 leads its own row rather than sitting inline: these are the widest labels in the
                                  column, and the label in front of them was the thing that pushed 导出诊断 onto a
@@ -162,55 +163,23 @@
                                      version and reads today's log), so the two answers it needs are both seams. -->
                                 <Button x:Name="ExportDiagnosticsButton" AutomationProperties.AutomationId="ExportCloudDiagnostics" AutomationProperties.Name="{Binding [Mgr.ExportDiagnosticsName], Source={l:Lang}}" Content="{Binding [Mgr.ExportDiagnostics], Source={l:Lang}}" Click="ExportDiagnostics_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
                             </WrapPanel>
-                            <WrapPanel Margin="0,6,0,0">
-                                <TextBlock Text="{Binding [Mgr.EndpointRowLabel], Source={l:Lang}}" VerticalAlignment="Center" MinWidth="34" Style="{StaticResource CaptionTextStyle}" />
-                                <Button x:Name="NewButton" AutomationProperties.Name="{Binding [Mgr.NewEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.NewEndpoint], Source={l:Lang}}" Click="New_Click" Style="{StaticResource PrimaryButtonStyle}" />
-                                <Button x:Name="EditButton" AutomationProperties.AutomationId="EditCloudEndpoint" AutomationProperties.Name="{Binding [Mgr.EditEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.EditEndpoint], Source={l:Lang}}" Click="Edit_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-                                <!-- Collapsed unless the selected endpoint is Google Drive: only that backend
-                                     needs an interactive browser authorization, so for SFTP/S3 the button would
-                                     lead nowhere. -->
-                                <Button x:Name="ReconnectButton" AutomationProperties.Name="{Binding [Mgr.ReconnectEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.ReconnectEndpoint], Source={l:Lang}}" Click="Reconnect_Click" Visibility="Collapsed" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-                            </WrapPanel>
                         </StackPanel>
+                        <!-- Only special cases land here: a mount whose endpoint was deleted, or one started by
+                             another program. Normal mounts belong to a row in the endpoint list and are not
+                             repeated. Collapsed when empty so the column keeps its quiet default shape. -->
+                        <Border Grid.Row="3" x:Name="ResidualMountsPanel" Visibility="Collapsed" Margin="0,10,0,0" Padding="8"
+                                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [Mgr.ResidualMounts], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" />
+                                <ListBox x:Name="ResidualMountsList" AutomationProperties.AutomationId="CloudResidualMountsList"
+                                         AutomationProperties.Name="{Binding [Mgr.ResidualMountsName], Source={l:Lang}}"
+                                         ToolTip="{Binding [Mgr.ResidualMountsHint], Source={l:Lang}}"
+                                         Margin="0,4,0,0" MaxHeight="130" BorderThickness="0" DisplayMemberPath="Display"
+                                         ContextMenuOpening="ResidualMountsList_ContextMenuOpening"
+                                         PreviewMouseRightButtonDown="ResidualMountsList_PreviewMouseRightButtonDown" />
+                            </StackPanel>
+                        </Border>
                     </Grid>
-                </TabItem>
-                <TabItem Header="{Binding [Mgr.MountsTab], Source={l:Lang}}"
-                         AutomationProperties.AutomationId="CloudMountsTab"
-                         AutomationProperties.Name="{Binding [Mgr.MountsTab], Source={l:Lang}}">
-                    <Grid Margin="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <ListBox Grid.Row="0" x:Name="MountsList" AutomationProperties.Name="{Binding [Mgr.MountListName], Source={l:Lang}}" MinHeight="110" SelectionChanged="MountsList_SelectionChanged" DisplayMemberPath="Display" />
-                        <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                            <!-- 刷新 belongs with the list it refreshes rather than with the three repairs below,
-                                 so it stays on this row and the row that follows carries only recovery actions. -->
-                            <WrapPanel>
-                                <Button x:Name="RefreshMountsButton" AutomationProperties.Name="{Binding [Mgr.RefreshMountsName], Source={l:Lang}}" Content="{Binding [Mgr.Refresh], Source={l:Lang}}" Click="RefreshMounts_Click" Style="{StaticResource TertiaryButtonStyle}" />
-                                <Button x:Name="MountSelectedEndpointButton" AutomationProperties.Name="{Binding [Mgr.MountEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.MountEndpoint], Source={l:Lang}}" Click="MountSelectedEndpoint_Click" Margin="8,0,0,0" Style="{StaticResource PrimaryButtonStyle}" />
-                                <Button x:Name="UnmountMountButton" AutomationProperties.Name="{Binding [Mgr.UnmountName], Source={l:Lang}}" Content="{Binding [Mgr.Unmount], Source={l:Lang}}" Click="UnmountMount_Click" Margin="8,0,0,0" Style="{StaticResource DangerButtonStyle}" />
-                            </WrapPanel>
-                            <WrapPanel Margin="0,6,0,0">
-                                <TextBlock Text="{Binding [Mgr.RecoveryRowLabel], Source={l:Lang}}" VerticalAlignment="Center" MinWidth="34" Style="{StaticResource CaptionTextStyle}" />
-                                <Button x:Name="RestoreMountsButton" AutomationProperties.AutomationId="RestoreCloudMounts" AutomationProperties.Name="{Binding [Mgr.RestoreMountsName], Source={l:Lang}}" Content="{Binding [Mgr.RestoreMounts], Source={l:Lang}}" Click="RestoreMounts_Click" Style="{StaticResource SecondaryButtonStyle}" />
-                                <Button x:Name="ReconnectMountButton" AutomationProperties.AutomationId="ReconnectCloudMount" AutomationProperties.Name="{Binding [Mgr.ReconnectMountName], Source={l:Lang}}" Content="{Binding [Mgr.ReconnectMount], Source={l:Lang}}" Click="ReconnectMount_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-                                <Button x:Name="ClearMountCacheButton" AutomationProperties.AutomationId="ClearCloudMountCache" AutomationProperties.Name="{Binding [Mgr.ClearCacheName], Source={l:Lang}}" Content="{Binding [Mgr.ClearCache], Source={l:Lang}}" Click="ClearMountCache_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
-                            </WrapPanel>
-                            <CheckBox x:Name="AutoMountBox"
-                                      AutomationProperties.AutomationId="CloudMountAutoMount"
-                                      AutomationProperties.Name="{Binding [Mgr.AutoMountName], Source={l:Lang}}"
-                                      Content="{Binding [Mgr.AutoMount], Source={l:Lang}}"
-                                      Margin="0,8,0,0"
-                                      Checked="AutoMount_Changed"
-                                      Unchecked="AutoMount_Changed" />
-                            <TextBlock x:Name="MountPendingText" AutomationProperties.AutomationId="CloudMountPending" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                            <TextBlock x:Name="MountCacheText" AutomationProperties.AutomationId="CloudMountCache" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                            <TextBlock x:Name="MountStatus" AutomationProperties.AutomationId="CloudMountStatus" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        </StackPanel>
-                    </Grid>
-                </TabItem>
-            </TabControl>
         </Grid>
         <Grid Grid.Column="2">
             <!-- Two rows, because the right column holds two different kinds of thing. Everything in the

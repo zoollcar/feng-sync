@@ -273,21 +273,23 @@ public sealed class UiFeatureBehaviorTests
                 var menu = window.BuildEndpointMenu();
                 Assert.NotNull(menu);
                 Assert.Equal("CloudEndpointMenu", AutomationProperties.GetAutomationId(menu!));
-                // The five commands that need a row all live here now. 检查连接 keeps its own entry rather than
-                // being folded into 工具's 测试全部: the two differ in scope, and asking one endpoint is the cheap
-                // question when the list is long. 删除 names the endpoint it would delete, because the file
-                // list's own 删除… is one control away and deletes cloud objects instead.
+                // The row menu owns every endpoint command. Mounting depends on the live mount state (none here),
+                // 自动挂载 is a checkable item with no record yet so it is present but disabled, and 编辑端点
+                // moved here from the toolbar. 检查连接 keeps its own entry rather than being folded into
+                // 工具's 测试全部: the two differ in scope, and asking one endpoint is the cheap question when
+                // the list is long. 删除 names the endpoint it would delete, because the file list's own 删除…
+                // is one control away and deletes cloud objects instead.
                 Assert.Equal(
-                    ["检查连接", "重命名…", "分组与标签…", "删除“nas”…"],
+                    ["挂载…", "自动挂载", "编辑端点…", "检查连接", "重命名…", "分组与标签…", "删除“nas”…"],
                     menu!.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()));
                 // The desktop scenario drives these by id, so each one has to be reachable in the real shell.
                 Assert.Equal(
-                    ["CloudEndpointMenuCheck", "CloudEndpointMenuRename", "CloudEndpointMenuOrganize", "CloudEndpointMenuDelete"],
+                    ["CloudEndpointMenuMount", "CloudEndpointMenuAutoMount", "CloudEndpointMenuEdit", "CloudEndpointMenuCheck", "CloudEndpointMenuRename", "CloudEndpointMenuOrganize", "CloudEndpointMenuDelete"],
                     menu.Items.OfType<MenuItem>().Select(AutomationProperties.GetAutomationId));
-
-                // Editing stays a button of its own: a rename moves the endpoint's identity and migrates the
-                // profiles that point at it, while an edit does not, so the two must not be merged into one item.
-                Assert.Equal("EditCloudEndpoint", AutomationProperties.GetAutomationId(window.EditButton));
+                var autoMount = menu.Items.OfType<MenuItem>().Single(item => AutomationProperties.GetAutomationId(item) == "CloudEndpointMenuAutoMount");
+                Assert.True(autoMount.IsCheckable);
+                Assert.False(autoMount.IsChecked);
+                Assert.False(autoMount.IsEnabled);
                 window.Close();
             }
             finally { AppServices.Install(previous); }
@@ -727,6 +729,21 @@ public sealed class UiFeatureBehaviorTests
             public Task<JsonElement> CallAsync(string operation, object payload, CancellationToken cancellationToken = default) =>
                 throw new InvalidOperationException($"这个测试不调用 rclone（{operation}）。");
         }
+    }
+
+    [Fact]
+    public void Only_mounts_without_a_matching_endpoint_or_owned_by_another_program_are_residual()
+    {
+        static MountInfo Mount(string remote, MountOrigin origin) =>
+            new(1, remote, "SFTP", "X:", MountTargetKind.DriveLetter, DateTimeOffset.Now, origin, true);
+        var normal = Mount("nas", MountOrigin.FengSyncManaged);
+        var orphan = Mount("deleted", MountOrigin.FengSyncManaged);
+        var external = Mount("nas", MountOrigin.External);
+        var unreadable = Mount("other", MountOrigin.Unreadable);
+
+        var residual = RemoteEndpointManagerWindow.SelectResidualMounts([normal, orphan, external, unreadable], ["nas"]);
+
+        Assert.Equal([orphan, external, unreadable], residual);
     }
 
     private static void EnsureApplicationResources()

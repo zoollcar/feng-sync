@@ -1872,13 +1872,7 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
     <value>Ascending</value>
   </data>
   <data name="Mgr.AutoMount" xml:space="preserve">
-    <value>Mount the selected mount automatically at the next start</value>
-  </data>
-  <data name="Mgr.AutoMountName" xml:space="preserve">
-    <value>Mount the selected mount automatically when the application starts</value>
-  </data>
-  <data name="Mgr.AutoMountNoRecord" xml:space="preserve">
-    <value>This mount has no record from this application (it may have been started by another program), so automatic mounting cannot be set up.</value>
+    <value>Auto-mount at startup</value>
   </data>
   <data name="Mgr.AutoMountNoRecordFor" xml:space="preserve">
     <value>No mount record was found for {0}, so automatic mounting cannot be set up.</value>
@@ -1919,14 +1913,8 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Mgr.BulletField" xml:space="preserve">
     <value> · {0}: {1}</value>
   </data>
-  <data name="Mgr.BusyLogin" xml:space="preserve">
-    <value>Signing in…</value>
-  </data>
   <data name="Mgr.BusyNew" xml:space="preserve">
     <value>Creating…</value>
-  </data>
-  <data name="Mgr.BusyOpen" xml:space="preserve">
-    <value>Opening…</value>
   </data>
   <data name="Mgr.BusyRefresh" xml:space="preserve">
     <value>Refreshing…</value>
@@ -1944,7 +1932,7 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
     <value>Cleared the mount cache: {0} / {1} files; the rest are in use by a mount and were kept.</value>
   </data>
   <data name="Mgr.CannotReconnectProvider" xml:space="preserve">
-    <value>Only endpoints that need browser authorization can be signed in again; for {0}, edit the endpoint parameters directly.</value>
+    <value>Only endpoints that need browser authorization can be re-authorized; for {0}, edit the endpoint parameters directly.</value>
   </data>
   <data name="Mgr.CheckDoneAllConnected" xml:space="preserve">
     <value>Check finished: all {0} endpoints connected.</value>
@@ -2174,10 +2162,7 @@ Delete the endpoint anyway?</value>
     <value>Upload to {0}:/{1}</value>
   </data>
   <data name="Mgr.EditEndpoint" xml:space="preserve">
-    <value>Edit endpoint</value>
-  </data>
-  <data name="Mgr.EditEndpointName" xml:space="preserve">
-    <value>Edit the selected cloud endpoint</value>
+    <value>Edit endpoint…</value>
   </data>
   <data name="Mgr.EmptyTrashEllipsis" xml:space="preserve">
     <value>Empty the recycle bin…</value>
@@ -2203,9 +2188,6 @@ Delete the endpoint anyway?</value>
   <data name="Mgr.EndpointRenamedWithProfiles" xml:space="preserve">
     <value>Renamed the endpoint “{0}” to “{1}” and updated the paths of {2} sync tasks.</value>
   </data>
-  <data name="Mgr.EndpointRowLabel" xml:space="preserve">
-    <value>Endpoint</value>
-  </data>
   <data name="Mgr.EndpointSortByName" xml:space="preserve">
     <value>Cloud endpoint sort order</value>
   </data>
@@ -2226,9 +2208,6 @@ Delete the endpoint anyway?</value>
   </data>
   <data name="Mgr.EndpointsFiltered" xml:space="preserve">
     <value>Filtered by "{0}", showing {1} / {2} endpoints.</value>
-  </data>
-  <data name="Mgr.EndpointsTab" xml:space="preserve">
-    <value>Cloud endpoints</value>
   </data>
   <data name="Mgr.Export" xml:space="preserve">
     <value>Export…</value>
@@ -2361,9 +2340,6 @@ Continue?</value>
   <data name="Mgr.JumpEndpointMissing" xml:space="preserve">
     <value>The endpoint “{0}” is no longer in the list, so there is nowhere to jump.</value>
   </data>
-  <data name="Mgr.LeftTabsName" xml:space="preserve">
-    <value>Cloud endpoints and mount management</value>
-  </data>
   <data name="Mgr.ListView" xml:space="preserve">
     <value>List view</value>
   </data>
@@ -2376,29 +2352,17 @@ Continue?</value>
   <data name="Mgr.MountAction" xml:space="preserve">
     <value>Mount</value>
   </data>
-  <data name="Mgr.MountCount" xml:space="preserve">
-    <value>Found {0} mounts, {1} of them started by this application.</value>
-  </data>
-  <data name="Mgr.MountEndpoint" xml:space="preserve">
-    <value>Mount the selected endpoint…</value>
-  </data>
-  <data name="Mgr.MountEndpointName" xml:space="preserve">
-    <value>Mount the selected cloud endpoint</value>
-  </data>
   <data name="Mgr.MountFailed" xml:space="preserve">
     <value>The mount failed: </value>
   </data>
   <data name="Mgr.MountHealthy" xml:space="preserve">
     <value>The mount point {0} is working, so it does not need to be mounted again.</value>
   </data>
-  <data name="Mgr.MountListName" xml:space="preserve">
-    <value>Current mount list</value>
+  <data name="Mgr.MountMenu" xml:space="preserve">
+    <value>Mount…</value>
   </data>
   <data name="Mgr.MountReconnectFailed" xml:space="preserve">
     <value>Remounting failed: {0}</value>
-  </data>
-  <data name="Mgr.MountRefreshFailed" xml:space="preserve">
-    <value>Refreshing the mounts failed: </value>
   </data>
   <data name="Mgr.MountRestoreFailed" xml:space="preserve">
     <value>Restoring the mounts failed: {0}</value>
@@ -2408,9 +2372,6 @@ Continue?</value>
   </data>
   <data name="Mgr.Mounting" xml:space="preserve">
     <value>Mounting {0} → {1}…</value>
-  </data>
-  <data name="Mgr.MountsTab" xml:space="preserve">
-    <value>Mount management</value>
   </data>
   <data name="Mgr.MoveToTrash" xml:space="preserve">
     <value>Move to recycle bin</value>
@@ -2450,9 +2411,6 @@ Continue?</value>
   </data>
   <data name="Mgr.NoMountRecordStore" xml:space="preserve">
     <value>This process has no mount record store, so automatic mounting cannot be set up.</value>
-  </data>
-  <data name="Mgr.NoMounts" xml:space="preserve">
-    <value>The system currently has no rclone mounts.</value>
   </data>
   <data name="Mgr.NoMountsToRestore" xml:space="preserve">
     <value>There are no mounts to restore.</value>
@@ -2544,12 +2502,6 @@ Continue?</value>
   <data name="Mgr.PickDownloadFolder" xml:space="preserve">
     <value>Choose the download folder</value>
   </data>
-  <data name="Mgr.PickEndpoint" xml:space="preserve">
-    <value>Select an endpoint first.</value>
-  </data>
-  <data name="Mgr.PickEndpointToEdit" xml:space="preserve">
-    <value>Select the endpoint to edit first.</value>
-  </data>
   <data name="Mgr.PickFilesToUpload" xml:space="preserve">
     <value>Choose the files to upload</value>
   </data>
@@ -2603,10 +2555,7 @@ Continue?</value>
 </value>
   </data>
   <data name="Mgr.ReconnectEndpoint" xml:space="preserve">
-    <value>Sign in again</value>
-  </data>
-  <data name="Mgr.ReconnectEndpointName" xml:space="preserve">
-    <value>Sign in to the selected cloud endpoint again</value>
+    <value>Re-authorize</value>
   </data>
   <data name="Mgr.ReconnectMount" xml:space="preserve">
     <value>Remount</value>
@@ -2623,16 +2572,13 @@ It will be cancelled first and then mounted once more with the same settings.</v
     <value>Remount</value>
   </data>
   <data name="Mgr.Reconnected" xml:space="preserve">
-    <value>"{0}" has been signed in again.</value>
+    <value>"{0}" has been re-authorized.</value>
   </data>
   <data name="Mgr.ReconnectingInBrowser" xml:space="preserve">
-    <value>Signing in again; please finish the authorization in your browser…</value>
+    <value>Re-authorizing; finish the authorization in your browser…</value>
   </data>
   <data name="Mgr.ReconnectingMount" xml:space="preserve">
     <value>Remounting {0}…</value>
-  </data>
-  <data name="Mgr.RecoveryRowLabel" xml:space="preserve">
-    <value>Recover</value>
   </data>
   <data name="Mgr.RecycleEllipsis" xml:space="preserve">
     <value>Move to recycle bin…</value>
@@ -2651,9 +2597,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Mgr.RefreshListName" xml:space="preserve">
     <value>Refresh the cloud endpoint list</value>
-  </data>
-  <data name="Mgr.RefreshMountsName" xml:space="preserve">
-    <value>Refresh the mount list</value>
   </data>
   <data name="Mgr.RemoteEndpointsTitle" xml:space="preserve">
     <value>Remote endpoints</value>
@@ -2682,6 +2625,15 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Mgr.RenamingItem" xml:space="preserve">
     <value>Renaming “{0}”…</value>
   </data>
+  <data name="Mgr.ResidualMounts" xml:space="preserve">
+    <value>Leftover mounts</value>
+  </data>
+  <data name="Mgr.ResidualMountsHint" xml:space="preserve">
+    <value>Right-click to unmount a mount started by this application</value>
+  </data>
+  <data name="Mgr.ResidualMountsName" xml:space="preserve">
+    <value>Leftover mount list</value>
+  </data>
   <data name="Mgr.RestoreEllipsis" xml:space="preserve">
     <value>Restore…</value>
   </data>
@@ -2706,9 +2658,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Mgr.SavingOrganization" xml:space="preserve">
     <value>Saving the group and tags…</value>
-  </data>
-  <data name="Mgr.ScanningMounts" xml:space="preserve">
-    <value>Scanning every rclone mount on the system…</value>
   </data>
   <data name="Mgr.Search" xml:space="preserve">
     <value>Search</value>
@@ -2746,9 +2695,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Mgr.SelectEndpointToDelete" xml:space="preserve">
     <value>Select the endpoint you want to delete.</value>
   </data>
-  <data name="Mgr.SelectEndpointToMount" xml:space="preserve">
-    <value>Select the endpoint you want to mount.</value>
-  </data>
   <data name="Mgr.SelectEndpointToOrganize" xml:space="preserve">
     <value>Select the endpoint whose group and tags you want to set.</value>
   </data>
@@ -2764,9 +2710,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Mgr.SelectItemsToRecycle" xml:space="preserve">
     <value>Select the items you want to move to the recycle bin.</value>
   </data>
-  <data name="Mgr.SelectMountToUnmount" xml:space="preserve">
-    <value>Select the mount you want to unmount.</value>
-  </data>
   <data name="Mgr.SelectSingleItemToRename" xml:space="preserve">
     <value>Select the single item you want to rename.</value>
   </data>
@@ -2776,8 +2719,17 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Mgr.SelectionProperties" xml:space="preserve">
     <value>Properties of the selected items</value>
   </data>
+  <data name="Mgr.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Mgr.SettingsApplied" xml:space="preserve">
+    <value>Cloud management settings applied.</value>
+  </data>
   <data name="Mgr.SettingsLoadFailed" xml:space="preserve">
     <value>The settings could not be read: {0}</value>
+  </data>
+  <data name="Mgr.SettingsName" xml:space="preserve">
+    <value>Open cloud management settings</value>
   </data>
   <data name="Mgr.SomeMountsUnfinished" xml:space="preserve">
     <value>Some mounts were not unmounted:
@@ -2797,9 +2749,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Mgr.StatusFailed" xml:space="preserve">
     <value>"{0}" {1}: {2}</value>
-  </data>
-  <data name="Mgr.Subtitle" xml:space="preserve">
-    <value>Manage cloud endpoints and mounts, and browse and transfer files.</value>
   </data>
   <data name="Mgr.TargetReadFailed" xml:space="preserve">
     <value>Could not read the destination folder</value>
@@ -2854,9 +2803,6 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Mgr.UnmountFailed" xml:space="preserve">
     <value>Unmounting failed: </value>
-  </data>
-  <data name="Mgr.UnmountName" xml:space="preserve">
-    <value>Unmount the selected mount</value>
   </data>
   <data name="Mgr.Unmounted" xml:space="preserve">
     <value>Unmounted {0}.</value>
@@ -4404,6 +4350,9 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Settings.CloudRetry" xml:space="preserve">
     <value>Automatic retries after a failure</value>
   </data>
+  <data name="Settings.CloudWindowTitle" xml:space="preserve">
+    <value>Cloud management settings</value>
+  </data>
   <data name="Settings.ConflictAsk" xml:space="preserve">
     <value>Ask every time</value>
   </data>
@@ -4439,6 +4388,9 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Settings.ExcludeRules" xml:space="preserve">
     <value>Default exclude rules (one per line)</value>
+  </data>
+  <data name="Settings.FailedMounts" xml:space="preserve">
+    <value>Failed mounts</value>
   </data>
   <data name="Settings.HistoryForProfile" xml:space="preserve">
     <value>Opens the run history of Profile "{0}".</value>
@@ -4482,7 +4434,7 @@ Started: {1}
     <value>Application settings</value>
   </data>
   <data name="Settings.MountCacheHint" xml:space="preserve">
-    <value>Empty or 0 means the cache is not capped (rclone's own default), and it grows until the disk is full. This is the default for new mounts; an individual mount can override it under "Advanced" in the mount dialog. The cache folder and its size can be inspected and cleared in the mounts area of the cloud manager window.</value>
+    <value>Empty or 0 means the cache is not capped (rclone's own default), and it grows until the disk is full. This is the default for new mounts; an individual mount can override it under "Advanced" in the mount dialog. The cache folder, its size and the clear button are in the cloud management settings.</value>
   </data>
   <data name="Settings.MountCacheLimit" xml:space="preserve">
     <value>VFS cache limit</value>
@@ -4492,6 +4444,9 @@ Started: {1}
   </data>
   <data name="Settings.NetworkRetry" xml:space="preserve">
     <value>Retries after a network failure</value>
+  </data>
+  <data name="Settings.NoFailedMounts" xml:space="preserve">
+    <value>There are no failed mounts right now.</value>
   </data>
   <data name="Settings.NoIncompleteLogs" xml:space="preserve">
     <value>There are no unfinished sync job logs.</value>
@@ -4504,9 +4459,6 @@ Started: {1}
   </data>
   <data name="Settings.OpenAction" xml:space="preserve">
     <value>Open {0}</value>
-  </data>
-  <data name="Settings.PageCloud" xml:space="preserve">
-    <value>Cloud</value>
   </data>
   <data name="Settings.PageGeneral" xml:space="preserve">
     <value>General</value>

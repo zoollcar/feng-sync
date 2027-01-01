@@ -57,17 +57,11 @@ public sealed class CloudProxySettingsUiTests
     }
 
     /// <summary>
-    /// Opens the window on the cloud page. Selecting the navigation item is what a click does — the page
-    /// switch reads the item's Content — and the page is rebuilt from scratch on every navigation.
+    /// Opens the cloud manager's own settings window. The cloud settings were split out of the main
+    /// Settings Center, so this is the one window that edits the proxy field now.
     /// </summary>
-    private static SettingsWindow OpenCloudPage(ApplicationSettings settings, Func<ApplicationSettings, Task>? apply = null)
-    {
-        var window = new SettingsWindow(settings, apply ?? (_ => Task.CompletedTask), () => Task.CompletedTask,
-            () => Task.FromResult(0), null);
-        window.Navigation.SelectedItem = window.Navigation.Items.Cast<ListBoxItem>()
-            .Single(item => (string)item.Content == "云盘");
-        return window;
-    }
+    private static CloudManagerSettingsWindow OpenCloudPage(ApplicationSettings settings, Func<ApplicationSettings, Task>? apply = null)
+        => new(settings, apply ?? (_ => Task.CompletedTask));
 
     /// <summary>
     /// The cloud page is built in code and its controls are identified by

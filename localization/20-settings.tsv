@@ -3,7 +3,6 @@
 Settings.WindowTitle	设置中心	Settings
 Settings.NavCaption	设置	Settings
 Settings.PageGeneral	常规	General
-Settings.PageCloud	云盘	Cloud
 Settings.PageHistory	运行历史	Run history
 Settings.PageLogs	查看日志	View logs
 Settings.ResetPage	恢复本页默认值	Restore this page's defaults
@@ -75,7 +74,7 @@ Settings.CloudNotify	云盘传输完成时显示通知	Show a notification when 
 Settings.CloudResumeOnStartup	启动时恢复上次未完成的云盘传输	Resume the last unfinished cloud transfers at startup
 Settings.SectionMount	挂载	Mounts
 Settings.MountCacheLimit	VFS 缓存上限	VFS cache limit
-Settings.MountCacheHint	留空或填 0 表示不限制缓存大小（rclone 的默认值），缓存会一直增长到磁盘占满。这里是新建挂载的默认值，单个挂载可以在挂载对话框的“高级选项”里单独覆盖。缓存目录与占用大小在云盘管理窗口的挂载区域可以查看和清理。	Empty or 0 means the cache is not capped (rclone's own default), and it grows until the disk is full. This is the default for new mounts; an individual mount can override it under "Advanced" in the mount dialog. The cache folder and its size can be inspected and cleared in the mounts area of the cloud manager window.
+Settings.MountCacheHint	留空或填 0 表示不限制缓存大小（rclone 的默认值），缓存会一直增长到磁盘占满。这里是新建挂载的默认值，单个挂载可以在挂载对话框的“高级选项”里单独覆盖。缓存目录、占用大小和清理按钮在云盘管理的设置里。	Empty or 0 means the cache is not capped (rclone's own default), and it grows until the disk is full. This is the default for new mounts; an individual mount can override it under "Advanced" in the mount dialog. The cache folder, its size and the clear button are in the cloud management settings.
 Settings.PickDownloadDirectory	选择默认下载目录	Choose the default download folder
 Settings.MessageTitle	程序设置	Application settings
 Settings.MaintenanceTitle	维护	Maintenance
@@ -85,3 +84,6 @@ Settings.LogTitle	同步日志	Sync log
 Settings.NoIncompleteLogs	没有未完成的同步作业日志。	There are no unfinished sync job logs.
 Settings.LogEntry	作业 {0}\n开始：{1}\n{2}	Job {0}\nStarted: {1}\n{2}
 Settings.Dirty	有未应用的更改	There are unapplied changes
+Settings.CloudWindowTitle	云盘管理设置	Cloud management settings
+Settings.FailedMounts	失效挂载	Failed mounts
+Settings.NoFailedMounts	当前没有失效的挂载。	There are no failed mounts right now.

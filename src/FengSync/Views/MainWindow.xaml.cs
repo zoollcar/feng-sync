@@ -846,6 +846,26 @@ public partial class MainWindow : Window
         // settings dialog. Preserve a resize made immediately before opening
         // Settings when the dialog applies its own edited settings snapshot.
         settings = settings with { MainWindowSidebarWidth = ClampSidebarWidth(SidebarColumn.ActualWidth) };
+        // Cloud settings are edited in the cloud manager's own settings window now, so a general-only save
+        // here must not write back the cloud fields from this window's older snapshot.
+        var latest = (await new SettingsStore().LoadAsync()).Settings;
+        settings = settings with
+        {
+            CloudMaxConcurrentTransfers = latest.CloudMaxConcurrentTransfers,
+            CloudRetryCount = latest.CloudRetryCount,
+            CloudUploadLimitBytesPerSecond = latest.CloudUploadLimitBytesPerSecond,
+            CloudDownloadLimitBytesPerSecond = latest.CloudDownloadLimitBytesPerSecond,
+            CloudTransferTimeWindow = latest.CloudTransferTimeWindow,
+            CloudAfterTransfer = latest.CloudAfterTransfer,
+            RcloneProxy = latest.RcloneProxy,
+            CloudDownloadDirectory = latest.CloudDownloadDirectory,
+            CloudUploadConflict = latest.CloudUploadConflict,
+            CloudNotifyOnCompletion = latest.CloudNotifyOnCompletion,
+            CloudResumeOnStartup = latest.CloudResumeOnStartup,
+            MountCacheMaxSizeBytes = latest.MountCacheMaxSizeBytes,
+            CloudBrowserView = latest.CloudBrowserView,
+            CloudGuideSeen = latest.CloudGuideSeen
+        };
         await new SettingsStore().SaveAsync(settings);
         _settings = settings;
         // Before the status line and the header: they are about to be rewritten in the new language, and

@@ -27,7 +27,6 @@
       </Style>
      </ListBox.ItemContainerStyle>
      <ListBoxItem Tag="general" AutomationProperties.AutomationId="SettingsGeneralNav" AutomationProperties.Name="{Binding [Settings.PageGeneral], Source={l:Lang}}" Content="{Binding [Settings.PageGeneral], Source={l:Lang}}"/>
-     <ListBoxItem Tag="cloud" AutomationProperties.AutomationId="SettingsCloudNav" AutomationProperties.Name="{Binding [Settings.PageCloud], Source={l:Lang}}" Content="{Binding [Settings.PageCloud], Source={l:Lang}}"/>
      <ListBoxItem Tag="history" AutomationProperties.AutomationId="RunHistoryNav" AutomationProperties.Name="{Binding [Settings.PageHistory], Source={l:Lang}}" Content="{Binding [Settings.PageHistory], Source={l:Lang}}"/>
      <ListBoxItem Tag="logs" AutomationProperties.AutomationId="LogsNav" AutomationProperties.Name="{Binding [Settings.PageLogs], Source={l:Lang}}" Content="{Binding [Settings.PageLogs], Source={l:Lang}}"/>
     </ListBox>
