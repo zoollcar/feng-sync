@@ -1,7 +1,7 @@
 ﻿; FengSync per-user installer.
 ; Build with scripts\Build-Installer.ps1 after publishing the release folder.
 #ifndef AppVersion
-  #define AppVersion "0.3.4"
+  #define AppVersion "0.3.5"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish\win-x64"
