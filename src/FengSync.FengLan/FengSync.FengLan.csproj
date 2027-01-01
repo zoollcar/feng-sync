@@ -6,7 +6,7 @@
     <!-- The release folder ships several entry points; this one is deliberately named FengLan. -->
     <AssemblyName>FengLan</AssemblyName>
     <RootNamespace>FengSync.FengLan</RootNamespace>
-    <ApplicationIcon>..\FengSync\Assets\Branding\FengSync.ico</ApplicationIcon>
+    <ApplicationIcon>..\FengSync\Assets\Branding\FengLan.ico</ApplicationIcon>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- Keep in step with src\FengSync\FengSync.csproj; all executable projects declare the product version. -->
