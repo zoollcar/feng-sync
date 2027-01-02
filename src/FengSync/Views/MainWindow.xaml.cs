@@ -56,6 +56,10 @@ public partial class MainWindow : Window
     private string _filterKind = "All";
 
     private SyncMode SelectedMode => (SyncMode)Math.Max(0, SyncModeBox?.SelectedIndex ?? 0);
+    // The path boxes start on the "choose an endpoint" placeholder; the guide and the shortcut compare
+    // button need a real picked signal rather than re-parsing the placeholder text every time.
+    private bool _leftPicked;
+    private bool _rightPicked;
     public MainWindow()
     {
         InitializeComponent();
@@ -63,13 +67,15 @@ public partial class MainWindow : Window
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         Comparison.ItemsSource = _rows;
         ProfileList.ItemsSource = _profiles;
-        Comparison.AddHandler(CheckBox.CheckedEvent, new RoutedEventHandler((_, _) => QueueSummaryRefresh()));
-        Comparison.AddHandler(CheckBox.UncheckedEvent, new RoutedEventHandler((_, _) => QueueSummaryRefresh()));
+        Comparison.AddHandler(CheckBox.CheckedEvent, new RoutedEventHandler((_, _) => { QueueSummaryRefresh(); UpdateSelectAllHeader(); }));
+        Comparison.AddHandler(CheckBox.UncheckedEvent, new RoutedEventHandler((_, _) => { QueueSummaryRefresh(); UpdateSelectAllHeader(); }));
         _settings = new();
         _updates = new UpdateCoordinator(_versionService, new GitHubReleaseClient(), () => _settings, ApplyApplicationSettingsAsync, ExitForUpdateAsync);
         UpdateSettingsText();
         UpdateHeaderForCurrentProfile();
-        UpdateComparisonEmptyState();
+        UpdateEmptyStateGuide();
+        UpdateSyncModeDescription();
+        RefreshSummary();
         Status.Text = Tr.F("Main.LoadingSettings");
         // E1: the cloud manager window can create a sync task, so this list is no longer the only writer of
         // profiles.json. Without this the user builds a task over there and comes back to a list that has
@@ -395,6 +401,18 @@ public partial class MainWindow : Window
             e.Handled = true;
         }
     }
+    private void ProfileMoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        // The row is the menu's context: selecting it first keeps the edit/duplicate/delete actions on the
+        // row the user opened the menu from, the same target the right-click menu uses.
+        if (button.DataContext is SyncProfile row) ProfileList.SelectedItem = row;
+        if (button.ContextMenu is { } menu)
+        {
+            menu.PlacementTarget = button;
+            menu.IsOpen = true;
+        }
+    }
     private void ActionMenu_Ignore_Click(object sender, RoutedEventArgs e) => SetIgnoredFromMenu(sender, true);
     private void ActionMenu_Enable_Click(object sender, RoutedEventArgs e) => SetIgnoredFromMenu(sender, false);
     private void ApplyActionFromMenu(object sender, bool keepLeft)
@@ -476,20 +494,27 @@ public partial class MainWindow : Window
     {
         var summary = BuildSummary(out var selectedCount);
         _lastSummary = summary;
+        var hasResult = _rows.Count > 0;
         UploadSummary.Text = Tr.Format("Main.SummaryUpload", summary.Upload.Count);
-        UploadSizeSummary.Text = FormatBytes(summary.Upload.Bytes);
+        UploadSizeSummary.Text = hasResult ? FormatBytes(summary.Upload.Bytes) : "—";
         DownloadSummary.Text = Tr.Format("Main.SummaryDownload", summary.Download.Count);
-        DownloadSizeSummary.Text = FormatBytes(summary.Download.Bytes);
+        DownloadSizeSummary.Text = hasResult ? FormatBytes(summary.Download.Bytes) : "—";
         DeleteSummary.Text = Tr.Format("Main.SummaryDelete", summary.Delete.Count);
-        DeleteSizeSummary.Text = summary.Delete.Bytes is null ? "—" : FormatBytes(summary.Delete.Bytes);
+        DeleteSizeSummary.Text = !hasResult || summary.Delete.Bytes is null ? "—" : FormatBytes(summary.Delete.Bytes);
         ConflictSummary.Text = Tr.Format("Main.SummaryConflict", summary.Conflict.Count);
-        ConflictSizeSummary.Text = FormatBytes(summary.Conflict.Bytes);
+        ConflictSizeSummary.Text = hasResult ? FormatBytes(summary.Conflict.Bytes) : "—";
         TotalSummary.Text = Tr.Format("Main.SummaryTotal", summary.Total.Count);
-        TotalSizeSummary.Text = FormatBytes(summary.Total.Bytes);
+        TotalSizeSummary.Text = hasResult ? FormatBytes(summary.Total.Bytes) : "—";
 
-        SelectedLabel.Text = selectedCount.ToString();
+        // Before a comparison exists the category filters lead nowhere: the rows are empty, so the cards
+        // read as disabled until there is something to filter. The total card stays reachable as the reset.
+        foreach (var button in new[] { UploadFilterButton, DownloadFilterButton, DeleteFilterButton, ConflictFilterButton })
+            button.IsEnabled = hasResult;
+
+        SelectedLabel.Text = Tr.Format("Main.SelectedCountOf", selectedCount, _rows.Count);
         UpdateSummaryFilterButtons();
-        UpdateComparisonEmptyState();
+        UpdateSelectAllHeader();
+        UpdateEmptyStateGuide();
         UpdateActionButtons();
     }
 
@@ -506,6 +531,36 @@ public partial class MainWindow : Window
         // Same predicate as SyncPlan.CanExecute, evaluated in place without building a plan copy per refresh.
         var planUsable = _plan is not null && _rows.Any(x => x.Operation.Selected) && !_rows.Any(x => x.Operation.Selected && x.Operation.IsConflict) && !_safetySummary.Headline.Contains(Tr.F("Main.KindBlocked"));
         SyncButton.IsEnabled = canRun && !_compareInProgress && !_syncInProgress && planUsable;
+        // The empty-state guide compare shortcut leads straight into Compare_Click; it enables once the two
+        // paths are actually picked, without waiting for a saved profile to be selected.
+        var pathsReady = _leftPicked && _rightPicked;
+        if (CompareEmptyButton is not null)
+            CompareEmptyButton.IsEnabled = canRun && pathsReady && !_closing && !_compareInProgress && !_syncInProgress;
+    }
+
+    private void SelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox box) return;
+        var selectable = _rows.Where(row => !row.IsIgnored && !row.IsFilterExcluded).ToList();
+        var checkAll = box.IsChecked != true;
+        foreach (var row in selectable) row.Selected = checkAll;
+        QueueSummaryRefresh();
+    }
+
+    private void UpdateSelectAllHeader()
+    {
+        if (SelectAllCheckBox is null) return;
+        var selectable = _rows.Where(row => !row.IsIgnored && !row.IsFilterExcluded).ToList();
+        SelectAllCheckBox.IsEnabled = selectable.Count > 0;
+        if (selectable.Count == 0)
+        {
+            SelectAllCheckBox.IsChecked = false;
+            SelectAllCheckBox.ToolTip = Tr.F("Main.SelectAllTooltip");
+            return;
+        }
+        var selected = selectable.Count(row => row.Selected);
+        SelectAllCheckBox.IsChecked = selected == selectable.Count ? true : selected == 0 ? false : null;
+        SelectAllCheckBox.ToolTip = selected == selectable.Count ? Tr.F("Main.DeselectAllTooltip") : Tr.F("Main.SelectAllTooltip");
     }
 
     private static string FormatBytes(long? bytes)
@@ -543,15 +598,34 @@ public partial class MainWindow : Window
         UpdateActionButtons();
     }
     private void Comparison_CurrentCellChanged(object s, EventArgs e) => QueueSummaryRefresh();
-    private void UpdateComparisonEmptyState()
+    private void UpdateEmptyStateGuide()
     {
         if (ComparisonEmptyState is null) return;
         var visible = _rows.Count == 0;
         ComparisonEmptyState.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (ComparisonEmptyStateText is not null)
             ComparisonEmptyStateText.Text = _plan is null
-                ? Tr.F("Main.EmptyPickEndpoints")
+                ? Tr.F("Main.EmptyStateGuideSubtitle")
                 : Tr.F("Main.NoDifferences");
+
+        var leftEmpty = !_leftPicked;
+        var rightEmpty = !_rightPicked;
+        SetStepState(StepOneBadge, StepOneNumber, StepOneCheck, StepOneTitle, active: leftEmpty, completed: !leftEmpty);
+        SetStepState(StepTwoBadge, StepTwoNumber, StepTwoCheck, StepTwoTitle, active: !leftEmpty && rightEmpty, completed: !rightEmpty);
+        SetStepState(StepThreeBadge, StepThreeNumber, null, StepThreeTitle, active: !leftEmpty && !rightEmpty, completed: false);
+    }
+
+    private void SetStepState(Border badge, TextBlock number, FluentIcons.Wpf.FluentIcon? check, TextBlock title, bool active, bool completed)
+    {
+        if (badge is null) return;
+        badge.Background = (Brush)FindResource(active ? "AccentSubtleBackgroundBrush" : "SurfaceSubtleBrush");
+        if (number is not null)
+        {
+            number.Visibility = completed ? Visibility.Collapsed : Visibility.Visible;
+            number.Foreground = (Brush)FindResource(active ? "AccentBrush" : "TextSecondaryBrush");
+        }
+        if (check is not null) check.Visibility = completed ? Visibility.Visible : Visibility.Collapsed;
+        if (title is not null) title.Foreground = (Brush)FindResource(active ? "TextPrimaryBrush" : "TextSecondaryBrush");
     }
     private void SidebarSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
     {
@@ -569,7 +643,26 @@ public partial class MainWindow : Window
     private static double ClampSidebarWidth(double value) => double.IsNaN(value) || double.IsInfinity(value) ? 248 : Math.Clamp(value, 220, 320);
     private EffectiveProfileSettings CurrentSettings => EffectiveProfileSettings.Resolve(ProfileList?.SelectedItem as SyncProfile ?? SyncProfile.Create(Tr.F("Main.ModeDefault"), "", ""), _settings);
     private void UpdateSettingsText() { if (ConcurrencyLabel is not null) ConcurrencyLabel.Text = CurrentSettings.MaxConcurrentCopies + Tr.F("Main.ConcurrentSuffix"); }
-    private void SyncMode_Changed(object s, SelectionChangedEventArgs e) { if (_plan is not null) Compare_Click(this, new RoutedEventArgs()); }
+    private void SyncMode_Changed(object s, SelectionChangedEventArgs e)
+    {
+        UpdateSyncModeDescription();
+        if (_plan is not null) Compare_Click(this, new RoutedEventArgs());
+    }
+    private void UpdateSyncModeDescription()
+    {
+        if (SyncModeDescription is null) return;
+        var description = SelectedMode switch
+        {
+            SyncMode.Mirror => Tr.F("Main.ModeMirrorDesc"),
+            SyncMode.Update => Tr.F("Main.ModeUpdateDesc"),
+            _ => Tr.F("Main.ModeTwoWayDesc")
+        };
+        SyncModeDescription.Text = description;
+        SyncModeDescription.Foreground = SelectedMode == SyncMode.Mirror
+            ? (Brush)FindResource("WarningBrush")
+            : (Brush)FindResource("TextSecondaryBrush");
+        SyncModeBox.ToolTip = description;
+    }
     private string ModeTitle() => SelectedMode switch { SyncMode.Mirror => Tr.F("Main.ModeMirrorArrow"), SyncMode.Update => Tr.F("Main.ModeUpdateArrow"), SyncMode.Custom => Tr.F("Main.ModeCustomArrow"), _ => Tr.F("Main.ModeTwoWayArrow") };
     private static string SettingsPath => Path.Combine(AppDataPaths.Root, "FengSync.local.json");
     private async Task InitializeAsync()
@@ -707,13 +800,20 @@ public partial class MainWindow : Window
         var profile = ProfileList.SelectedItem as SyncProfile;
         CurrentProfileTitle.Text = profile is null ? Tr.F("Main.NoProfileSelected") : profile.Name;
         if (ProfileContextStatus != null) ProfileContextStatus.Text = profile is null ? Tr.F("Main.ProfileWorkspace") : Tr.Format("Main.Loaded", profile.Name);
+        // The central empty-state guide already walks the user through picking endpoints; the header
+        // subtitle stays silent when no profile is picked instead of repeating that same sentence.
+        if (LastRunStatus is null) return;
+        if (profile is null)
+        {
+            LastRunStatus.Text = "";
+            return;
+        }
         // Show a relative description under the title — defaults to a friendly hint.
-        if (LastRunStatus != null && profile is not null)
-            LastRunStatus.Text = profile.LastRunUtc is not null
-                ? Tr.Format("Main.LastRun", profile.LastRunUtc.Value.ToLocalTime())
-                : string.IsNullOrEmpty(profile.LeftPath) && string.IsNullOrEmpty(profile.RightPath)
-                    ? Tr.F("Main.PickEndpointsBelow")
-                    : Tr.F("Main.TwoWayReadyTitle");
+        LastRunStatus.Text = profile.LastRunUtc is not null
+            ? Tr.Format("Main.LastRun", profile.LastRunUtc.Value.ToLocalTime())
+            : string.IsNullOrEmpty(profile.LeftPath) && string.IsNullOrEmpty(profile.RightPath)
+                ? Tr.F("Main.PickEndpointsBelow")
+                : Tr.F("Main.TwoWayReadyTitle");
     }
     private void ApplyProfile(SyncProfile profile)
     {
@@ -736,7 +836,17 @@ public partial class MainWindow : Window
         if (RightEndpointTitle != null) RightEndpointTitle.Text = rightTitle;
         if (RightEndpointIcon != null) RightEndpointIcon.Icon = rightIcon;
     }
-    private void EndpointPath_TextChanged(object sender, TextChangedEventArgs e) => UpdateEndpointHeaders();
+    private void EndpointPath_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _leftPicked = !IsPlaceholderOrEmpty(LeftPath?.Text);
+        _rightPicked = !IsPlaceholderOrEmpty(RightPath?.Text);
+        UpdateEndpointHeaders();
+        UpdateEmptyStateGuide();
+        UpdateActionButtons();
+    }
+
+    private static bool IsPlaceholderOrEmpty(string? text) =>
+        string.IsNullOrWhiteSpace(text) || text == Tr.F("Main.ChooseEndpoint");
     private static (string Title, FluentIcon Icon) DescribeEndpoint(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return (Tr.F("Main.NoEndpoint"), FluentIcon.Folder);
@@ -1048,6 +1158,23 @@ public partial class MainWindow : Window
         await new SettingsStore().SaveAsync(_settings); await PersistProfilesAsync(); await DisposeRcloneAsync(); await App.CurrentApp.ShutdownAsync();
     }
     protected override void OnClosed(EventArgs e) { base.OnClosed(e); }
+
+    /// <summary>Test seam: install comparison rows directly so select-all and summary behavior can be exercised in-process.</summary>
+    internal void TestInstallRows(IReadOnlyList<ComparisonRow> rows)
+    {
+        _rows.Clear();
+        foreach (var row in rows) _rows.Add(row);
+        ApplyRowFilter();
+        RefreshSummary();
+    }
+
+    /// <summary>Test seam: drive the sync mode selector without opening the dropdown.</summary>
+    internal int TestSyncModeIndex
+    {
+        get => SyncModeBox.SelectedIndex;
+        set => SyncModeBox.SelectedIndex = value;
+    }
+
     private sealed record BatchJob(string Name, IReadOnlyList<SyncProfile> Profiles);
 }
 

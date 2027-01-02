@@ -73,7 +73,26 @@
      <ListBox.ItemTemplate>
       <DataTemplate>
        <DockPanel LastChildFill="True">
-        <fluent:FluentIcon DockPanel.Dock="Right" Icon="MoreHorizontal" Width="16" Height="16" FontSize="16" Margin="6,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" Style="{StaticResource LibraryIconStyle}"/>
+        <Button DockPanel.Dock="Right" x:Name="ProfileMoreButton"
+                AutomationProperties.AutomationId="ProfileRowMoreButton"
+                AutomationProperties.Name="{Binding [Main.ProfileRowMenu], Source={l:Lang}}"
+                Click="ProfileMoreButton_Click"
+                Style="{StaticResource IconButtonStyle}"
+                Margin="6,0,0,0"
+                ToolTip="{Binding [Main.ProfileRowMenu], Source={l:Lang}}">
+         <fluent:FluentIcon Icon="MoreHorizontal" Width="16" Height="16" FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}" Style="{StaticResource LibraryIconStyle}"/>
+         <Button.ContextMenu>
+          <ContextMenu AutomationProperties.AutomationId="ProfileRowContextMenu">
+           <MenuItem Header="{Binding [Main.EditProfile], Source={l:Lang}}" Click="EditProfile_Click" AutomationProperties.AutomationId="ProfileContextEdit"/>
+           <MenuItem Header="{Binding [Main.Duplicate], Source={l:Lang}}" Click="DuplicateProfile_Click" AutomationProperties.AutomationId="ProfileContextDuplicate"/>
+           <MenuItem Header="{Binding [Main.Import], Source={l:Lang}}" Click="OpenProfileFile_Click" AutomationProperties.AutomationId="ProfileContextImport"/>
+           <MenuItem Header="{Binding [Main.Export], Source={l:Lang}}" Click="ExportProfile_Click" AutomationProperties.AutomationId="ProfileContextExport"/>
+           <MenuItem Header="{Binding [Main.SaveAsBatchJob], Source={l:Lang}}" Click="SaveBatchJob_Click" AutomationProperties.AutomationId="ProfileContextBatch"/>
+           <Separator/>
+           <MenuItem Header="{Binding [Main.Delete], Source={l:Lang}}" Click="DeleteProfile_Click" AutomationProperties.AutomationId="ProfileContextDelete" Foreground="{DynamicResource DangerBrush}"/>
+          </ContextMenu>
+         </Button.ContextMenu>
+        </Button>
         <fluent:FluentIcon DockPanel.Dock="Left" Icon="Folder" Width="20" Height="20" FontSize="20" Margin="0,0,10,0" Style="{StaticResource LibraryIconStyle}"/>
         <StackPanel Margin="0,2,0,2">
          <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStrongTextStyle}" TextTrimming="CharacterEllipsis"/>
@@ -167,7 +186,7 @@
      <StackPanel VerticalAlignment="Center">
       <TextBlock x:Name="CurrentProfileTitle" AutomationProperties.AutomationId="CurrentProfileTitle"
                  Text="{Binding [Main.NoProfileSelected], Source={l:Lang}}" Style="{StaticResource DisplayTitleTextStyle}" TextTrimming="CharacterEllipsis"/>
-      <TextBlock x:Name="LastRunStatus" AutomationProperties.AutomationId="LastRunStatus" Style="{StaticResource CaptionTextStyle}" Text="{Binding [Main.PickEndpointsToCompare], Source={l:Lang}}"/>
+      <TextBlock x:Name="LastRunStatus" AutomationProperties.AutomationId="LastRunStatus" Style="{StaticResource CaptionTextStyle}"/>
      </StackPanel>
     </DockPanel>
    </Border>
@@ -177,7 +196,7 @@
     <Grid Margin="24,12,16,12">
      <Grid.RowDefinitions>
       <RowDefinition Height="56"/>
-      <RowDefinition Height="40"/>
+      <RowDefinition Height="Auto"/>
      </Grid.RowDefinitions>
      <Grid.ColumnDefinitions>
       <ColumnDefinition Width="*"/>
@@ -239,15 +258,21 @@
      </Border>
 
      <!-- 同步模式与执行操作位于端点路径下方 -->
-     <ComboBox x:Name="SyncModeBox" Grid.Row="1" Grid.Column="0"
-               AutomationProperties.AutomationId="SyncModeBox"
-               Width="136" Margin="0,8,0,0" SelectedIndex="0"
-               HorizontalAlignment="Left" VerticalContentAlignment="Center"
-               SelectionChanged="SyncMode_Changed">
-      <ComboBoxItem Content="{Binding [Main.ModeTwoWay], Source={l:Lang}, Mode=OneWay}"/>
-      <ComboBoxItem Content="{Binding [Main.ModeMirror], Source={l:Lang}, Mode=OneWay}"/>
-      <ComboBoxItem Content="{Binding [Main.ModeUpdate], Source={l:Lang}, Mode=OneWay}"/>
-     </ComboBox>
+     <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Vertical" HorizontalAlignment="Left" Margin="0,8,0,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock Text="{Binding [Main.SyncModeLabel], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+       <ComboBox x:Name="SyncModeBox"
+                 AutomationProperties.AutomationId="SyncModeBox"
+                 Width="136" SelectedIndex="0"
+                 VerticalContentAlignment="Center"
+                 SelectionChanged="SyncMode_Changed">
+        <ComboBoxItem Content="{Binding [Main.ModeTwoWay], Source={l:Lang}, Mode=OneWay}"/>
+        <ComboBoxItem Content="{Binding [Main.ModeMirror], Source={l:Lang}, Mode=OneWay}"/>
+        <ComboBoxItem Content="{Binding [Main.ModeUpdate], Source={l:Lang}, Mode=OneWay}"/>
+       </ComboBox>
+      </StackPanel>
+      <TextBlock x:Name="SyncModeDescription" AutomationProperties.AutomationId="SyncModeDescription" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+     </StackPanel>
 
      <!-- 比较按钮 (次要) -->
      <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
@@ -293,7 +318,11 @@
                Background="Transparent" BorderThickness="0"
                CurrentCellChanged="Comparison_CurrentCellChanged">
       <DataGrid.Columns>
-       <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+       <DataGridCheckBoxColumn Binding="{Binding Selected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="38">
+        <DataGridCheckBoxColumn.Header>
+         <CheckBox x:Name="SelectAllCheckBox" AutomationProperties.AutomationId="SelectAllCheckBox" Click="SelectAll_Click" ToolTip="{Binding [Main.SelectAllTooltip], Source={l:Lang}}"/>
+        </DataGridCheckBoxColumn.Header>
+       </DataGridCheckBoxColumn>
        <DataGridTemplateColumn Header="{Binding [Main.LeftRelativePath], Source={l:Lang}}" Width="*" IsReadOnly="True">
         <DataGridTemplateColumn.CellTemplate>
          <DataTemplate>
@@ -373,13 +402,61 @@
      </DataGrid>
     </Border>
 
-    <StackPanel x:Name="ComparisonEmptyState" IsHitTestVisible="False"
-            HorizontalAlignment="Center" VerticalAlignment="Center">
-     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-      <Border Width="48" Height="48" CornerRadius="{StaticResource RadiusMedium}" Background="{DynamicResource SurfaceSubtleBrush}" HorizontalAlignment="Center">
-       <fluent:FluentIcon Icon="ScaleFill" Width="24" Height="24" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Style="{StaticResource LibraryIconStyle}"/>
-      </Border>
-      <TextBlock x:Name="ComparisonEmptyStateText" AutomationProperties.AutomationId="ComparisonEmptyStateText" Text="{Binding [Main.EmptyPickEndpoints], Source={l:Lang}}" Style="{StaticResource BodyTextStyle}" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+    <StackPanel x:Name="ComparisonEmptyState" AutomationProperties.AutomationId="ComparisonEmptyState" IsHitTestVisible="True"
+            HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+     <Border Width="48" Height="48" CornerRadius="{StaticResource RadiusMedium}" Background="{DynamicResource SurfaceSubtleBrush}" HorizontalAlignment="Center">
+      <fluent:FluentIcon Icon="ScaleFill" Width="24" Height="24" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Style="{StaticResource LibraryIconStyle}"/>
+     </Border>
+     <TextBlock x:Name="ComparisonEmptyStateText" AutomationProperties.AutomationId="ComparisonEmptyStateText" Style="{StaticResource BodyTextStyle}" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+     <StackPanel x:Name="EmptyStepsPanel" Margin="0,20,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+      <Grid Margin="0,0,0,12">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <Border x:Name="StepOneBadge" Width="28" Height="28" CornerRadius="{StaticResource RadiusSmall}" Background="{DynamicResource AccentSubtleBackgroundBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+        <Grid>
+         <TextBlock x:Name="StepOneNumber" Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+         <fluent:FluentIcon x:Name="StepOneCheck" AutomationProperties.AutomationId="StepOneCheck" Icon="Checkmark" Width="16" Height="16" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}" Visibility="Collapsed" Style="{StaticResource LibraryIconStyle}"/>
+        </Grid>
+       </Border>
+       <TextBlock x:Name="StepOneTitle" Grid.Column="1" Text="{Binding [Main.StepChooseLeft], Source={l:Lang}}" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+        <Button x:Name="PickLeftLocalEmpty" AutomationProperties.AutomationId="PickLeftLocalEmpty" AutomationProperties.Name="{Binding [Main.PickLeftLocal], Source={l:Lang}}" Content="{Binding [Main.Local], Source={l:Lang}}" Click="BrowseLeft_Click" Style="{StaticResource TertiaryButtonStyle}"/>
+        <Button x:Name="PickLeftCloudEmpty" AutomationProperties.AutomationId="PickLeftCloudEmpty" AutomationProperties.Name="{Binding [Main.PickLeftCloud], Source={l:Lang}}" Content="{Binding [Main.Cloud], Source={l:Lang}}" Tag="Left" Click="AddCloudEndpoint_Click" Style="{StaticResource TertiaryButtonStyle}"/>
+       </StackPanel>
+      </Grid>
+      <Grid Margin="0,0,0,12">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <Border x:Name="StepTwoBadge" Width="28" Height="28" CornerRadius="{StaticResource RadiusSmall}" Background="{DynamicResource SurfaceSubtleBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+        <Grid>
+         <TextBlock x:Name="StepTwoNumber" Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+         <fluent:FluentIcon x:Name="StepTwoCheck" AutomationProperties.AutomationId="StepTwoCheck" Icon="Checkmark" Width="16" Height="16" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}" Visibility="Collapsed" Style="{StaticResource LibraryIconStyle}"/>
+        </Grid>
+       </Border>
+       <TextBlock x:Name="StepTwoTitle" Grid.Column="1" Text="{Binding [Main.StepChooseRight], Source={l:Lang}}" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center"/>
+       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+        <Button x:Name="PickRightLocalEmpty" AutomationProperties.AutomationId="PickRightLocalEmpty" AutomationProperties.Name="{Binding [Main.PickRightLocal], Source={l:Lang}}" Content="{Binding [Main.Local], Source={l:Lang}}" Click="BrowseRight_Click" Style="{StaticResource TertiaryButtonStyle}"/>
+        <Button x:Name="PickRightCloudEmpty" AutomationProperties.AutomationId="PickRightCloudEmpty" AutomationProperties.Name="{Binding [Main.PickRightCloud], Source={l:Lang}}" Content="{Binding [Main.Cloud], Source={l:Lang}}" Tag="Right" Click="AddCloudEndpoint_Click" Style="{StaticResource TertiaryButtonStyle}"/>
+       </StackPanel>
+      </Grid>
+      <Grid Margin="0,0,0,0">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <Border x:Name="StepThreeBadge" Width="28" Height="28" CornerRadius="{StaticResource RadiusSmall}" Background="{DynamicResource SurfaceSubtleBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
+        <TextBlock x:Name="StepThreeNumber" Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+       </Border>
+       <TextBlock x:Name="StepThreeTitle" Grid.Column="1" Text="{Binding [Main.StepCompare], Source={l:Lang}}" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center"/>
+       <Button x:Name="CompareEmptyButton" Grid.Column="2" AutomationProperties.AutomationId="CompareEmptyButton" AutomationProperties.Name="{Binding [Main.Compare], Source={l:Lang}}" Content="{Binding [Main.Compare], Source={l:Lang}}" Click="Compare_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="12,0,0,0"/>
+      </Grid>
      </StackPanel>
     </StackPanel>
    </Grid>
@@ -501,7 +578,7 @@
     <TextBlock x:Name="Status" AutomationProperties.AutomationId="Status" Grid.Column="1" Style="{StaticResource StatusTextStyle}" VerticalAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
      <TextBlock Text="{Binding [Main.SelectedPrefix], Source={l:Lang}}" Style="{StaticResource StatusTextStyle}"/>
-     <TextBlock x:Name="SelectedLabel" Style="{StaticResource StatusTextStyle}" FontWeight="SemiBold" Text="0"/>
+     <TextBlock x:Name="SelectedLabel" AutomationProperties.AutomationId="SelectedLabel" Style="{StaticResource StatusTextStyle}" FontWeight="SemiBold" Text="0"/>
      <TextBlock Text="{Binding [Main.SelectedSuffix], Source={l:Lang}}" Style="{StaticResource StatusTextStyle}"/>
      <TextBlock x:Name="ConcurrencyLabel" AutomationProperties.AutomationId="ConcurrencyLabel" Style="{StaticResource StatusTextStyle}" FontWeight="SemiBold"/>
     </StackPanel>
