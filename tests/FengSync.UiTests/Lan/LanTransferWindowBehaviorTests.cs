@@ -8,6 +8,7 @@ using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -446,7 +447,7 @@ public sealed class LanTransferWindowBehaviorTests : IDisposable
             {
                 // A path that is gone is skipped rather than announced: an entry whose bytes nobody holds is a
                 // 接收 button that can only ever fail, and a room full of those reads as damage.
-                Assert.Equal(Visibility.Visible, window.ChatEmptyText.Visibility);
+                Assert.Equal(Visibility.Visible, window.ChatEmptyPanel.Visibility);
                 var announced = await window.AnnounceAsync([file, folder, Path.Combine(_root, "不存在的.txt")]);
                 Assert.Equal(2, announced);
 
@@ -459,7 +460,7 @@ public sealed class LanTransferWindowBehaviorTests : IDisposable
 
                 // No 接收 on a file this copy can hand over, and the line under it says where it is.
                 Assert.Equal(2, window.ChatList.Items.Count);
-                Assert.Equal(Visibility.Collapsed, window.ChatEmptyText.Visibility);
+                Assert.Equal(Visibility.Collapsed, window.ChatEmptyPanel.Visibility);
                 var row = (LanChatRow)window.ChatList.Items[0];
                 Assert.Equal(Visibility.Collapsed, row.ActionVisibility);
                 Assert.Equal(Tr.Format("Lan.ChatHeld", Path.GetFileName(file)), row.Detail);
@@ -730,6 +731,216 @@ public sealed class LanTransferWindowBehaviorTests : IDisposable
                 window.RegenerateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await WaitUntil(() => window.PairCodeText.Text != code, "重新生成没有换掉配对码");
                 Assert.Equal(Tr.F("Lan.CopyCode"), window.PairCopyHintText.Text);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Secondary_pairing_areas_start_collapsed_so_the_main_flow_is_visible_first()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                // 端口等网络细节收进折叠区，手动配对与历史记录平时收起：首屏只放扫码、网址和配对码。
+                Assert.False(window.NetworkSettingsExpander.IsExpanded);
+                Assert.False(window.PairHelpExpander.IsExpanded);
+                Assert.False(window.HistoryExpander.IsExpanded);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Manual_peer_boxes_carry_accessible_names_bound_to_their_labels()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(Tr.F("Lan.PeerAddressLabel"), AutomationProperties.GetName(window.PeerAddressBox));
+                Assert.Equal(Tr.F("Lan.PeerCodeLabel"), AutomationProperties.GetName(window.PeerCodeBox));
+                Assert.Equal("LanPeerAddressBox", AutomationProperties.GetAutomationId(window.PeerAddressBox));
+                Assert.Equal("LanPeerCodeBox", AutomationProperties.GetAutomationId(window.PeerCodeBox));
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Composer_shows_a_watermark_and_keeps_send_disabled_until_there_is_text()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(Visibility.Visible, window.ChatInputWatermark.Visibility);
+                Assert.False(window.SendButton.IsEnabled);
+
+                window.ChatInputBox.Text = "下午三点";
+                Assert.Equal(Visibility.Collapsed, window.ChatInputWatermark.Visibility);
+                Assert.True(window.SendButton.IsEnabled);
+
+                window.ChatInputBox.Text = "   ";
+                Assert.False(window.SendButton.IsEnabled);
+                Assert.Equal(Visibility.Visible, window.ChatInputWatermark.Visibility);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task The_pairing_web_address_has_its_own_copy_button()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            var copied = new List<string>();
+            window.CopyToClipboard = copied.Add;
+            await window.OpenAsync();
+            try
+            {
+                Assert.NotEmpty(window.PairUrlBox.Text);
+                window.CopyPairUrlButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(window.PairUrlBox.Text, Assert.Single(copied));
+                Assert.Equal(Tr.F("Lan.PairUrlCopied"), window.PairUrlCopyHintText.Text);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Copy_status_puts_the_status_line_on_the_clipboard()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            var copied = new List<string>();
+            window.CopyToClipboard = copied.Add;
+            await window.OpenAsync();
+            try
+            {
+                window.StatusText.Text = "listener on 17399";
+                window.CopyStatusButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal("listener on 17399", Assert.Single(copied));
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Add_files_split_menu_offers_both_files_and_a_folder()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                Assert.NotNull(window.AddFilesButton.ContextMenu);
+                var items = window.AddFilesButton.ContextMenu.Items
+                    .OfType<MenuItem>()
+                    .Select(AutomationProperties.GetAutomationId)
+                    .ToArray();
+                Assert.Equal(["LanAddFilesMenuItem", "LanAddFolderMenuItem"], items);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Firewall_banner_is_hidden_when_the_rule_is_already_open()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort(), netsh: new Netsh(ruleIsPresent: true).RunAsync);
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(Visibility.Collapsed, window.FirewallBanner.Visibility);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Firewall_banner_stays_up_while_the_rule_is_still_missing()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort(), netsh: new Netsh(ruleIsPresent: false).RunAsync);
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(Visibility.Visible, window.FirewallBanner.Visibility);
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task A_sentence_in_a_room_with_nobody_paired_paints_a_warning_status()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(LanRefusal.None, await window.SayAsync("下午三点"));
+                Assert.Equal("Warning", window.StatusIcon.Icon.ToString());
+            }
+            finally
+            {
+                await window.ShutdownAsync();
+            }
+        });
+    }
+
+    [Fact]
+    public Task Empty_room_shows_the_onboarding_panel()
+    {
+        return RunSta(async () =>
+        {
+            var window = NewWindow(FreePort());
+            await window.OpenAsync();
+            try
+            {
+                Assert.Equal(Visibility.Visible, window.ChatEmptyPanel.Visibility);
             }
             finally
             {
