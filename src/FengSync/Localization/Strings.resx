@@ -1341,6 +1341,9 @@ Rclone：MIT License</value>
   <data name="Main.DeleteSummaryEmpty" xml:space="preserve">
     <value>删除 0 项</value>
   </data>
+  <data name="Main.DeselectAllTooltip" xml:space="preserve">
+    <value>取消全选</value>
+  </data>
   <data name="Main.DirectionLeftToRight" xml:space="preserve">
     <value>左 → 右</value>
   </data>
@@ -1374,8 +1377,8 @@ Rclone：MIT License</value>
   <data name="Main.EditProfileTooltip" xml:space="preserve">
     <value>编辑配置</value>
   </data>
-  <data name="Main.EmptyPickEndpoints" xml:space="preserve">
-    <value>请选择两个端点后点击比较</value>
+  <data name="Main.EmptyStateGuideSubtitle" xml:space="preserve">
+    <value>按以下步骤选择两个端点，然后比较。</value>
   </data>
   <data name="Main.EnableFile" xml:space="preserve">
     <value>重新启用此文件</value>
@@ -1535,17 +1538,26 @@ Rclone：MIT License</value>
   <data name="Main.ModeMirrorArrow" xml:space="preserve">
     <value>镜像 →</value>
   </data>
+  <data name="Main.ModeMirrorDesc" xml:space="preserve">
+    <value>以左侧为准，右侧多余的文件会被删除。</value>
+  </data>
   <data name="Main.ModeTwoWay" xml:space="preserve">
     <value>双向同步</value>
   </data>
   <data name="Main.ModeTwoWayArrow" xml:space="preserve">
     <value>双向 ↔</value>
   </data>
+  <data name="Main.ModeTwoWayDesc" xml:space="preserve">
+    <value>保留两侧文件并合并各自的变更。</value>
+  </data>
   <data name="Main.ModeUpdate" xml:space="preserve">
     <value>更新到右侧</value>
   </data>
   <data name="Main.ModeUpdateArrow" xml:space="preserve">
     <value>更新 →</value>
+  </data>
+  <data name="Main.ModeUpdateDesc" xml:space="preserve">
+    <value>仅向右侧新增或更新，不删除右侧独有的文件。</value>
   </data>
   <data name="Main.MoveIn" xml:space="preserve">
     <value>在{0}移动{1}{2}{3}{4}</value>
@@ -1595,9 +1607,6 @@ Rclone：MIT License</value>
   <data name="Main.PickEndpointsBelow" xml:space="preserve">
     <value>请在下方选择两个端点后点击比较</value>
   </data>
-  <data name="Main.PickEndpointsToCompare" xml:space="preserve">
-    <value>选择左右端点后即可比较</value>
-  </data>
   <data name="Main.PickEndpointsToCompareFull" xml:space="preserve">
     <value>选择左右端点后即可比较。</value>
   </data>
@@ -1639,6 +1648,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Main.ProfileRemoved" xml:space="preserve">
     <value>配置已从本项目移除。</value>
+  </data>
+  <data name="Main.ProfileRowMenu" xml:space="preserve">
+    <value>更多操作</value>
   </data>
   <data name="Main.ProfileSavedToFile" xml:space="preserve">
     <value>Profile 已保存为文件。</value>
@@ -1715,6 +1727,9 @@ Rclone：MIT License</value>
   <data name="Main.SelectAProfile" xml:space="preserve">
     <value>请先选择一个 Profile。</value>
   </data>
+  <data name="Main.SelectAllTooltip" xml:space="preserve">
+    <value>全选</value>
+  </data>
   <data name="Main.SelectProfileToCopy" xml:space="preserve">
     <value>请先选择要复制的 Profile。</value>
   </data>
@@ -1727,8 +1742,11 @@ Rclone：MIT License</value>
   <data name="Main.SelectRowsToOverwrite" xml:space="preserve">
     <value>请选择要修改覆盖方向的行。</value>
   </data>
+  <data name="Main.SelectedCountOf" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
   <data name="Main.SelectedPrefix" xml:space="preserve">
-    <value>已选择 </value>
+    <value>已选 </value>
   </data>
   <data name="Main.SelectedSuffix" xml:space="preserve">
     <value> 项  ·  并发 </value>
@@ -1762,6 +1780,15 @@ Rclone：MIT License</value>
   </data>
   <data name="Main.StartSync" xml:space="preserve">
     <value>开始同步</value>
+  </data>
+  <data name="Main.StepChooseLeft" xml:space="preserve">
+    <value>选择左端点</value>
+  </data>
+  <data name="Main.StepChooseRight" xml:space="preserve">
+    <value>选择右端点</value>
+  </data>
+  <data name="Main.StepCompare" xml:space="preserve">
+    <value>比较两端点</value>
   </data>
   <data name="Main.SummaryConflict" xml:space="preserve">
     <value>冲突 {0} 项</value>
@@ -1819,6 +1846,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Main.SyncHasFailures" xml:space="preserve">
     <value>同步存在失败操作。</value>
+  </data>
+  <data name="Main.SyncModeLabel" xml:space="preserve">
+    <value>同步模式</value>
   </data>
   <data name="Main.SyncPartiallyFailed" xml:space="preserve">
     <value>同步部分失败：{0} 个操作失败；基线未变更。</value>

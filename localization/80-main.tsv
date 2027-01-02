@@ -13,7 +13,6 @@ Main.DownloadSummaryEmpty	下载 0 项	0 downloads
 Main.Duplicate	复制	Copy
 Main.EditProfile	编辑配置…	Edit Profile…
 Main.EditProfileTooltip	编辑配置	Edit Profile
-Main.EmptyPickEndpoints	请选择两个端点后点击比较	Choose two endpoints, then click Compare
 Main.EnableFile	重新启用此文件	Re-enable this file
 Main.Export	导出…	Export…
 Main.FilterConflicts	筛选冲突变更	Filter conflicts
@@ -30,16 +29,19 @@ Main.LeftRelativePath	左侧相对路径	Left relative path
 Main.LoadingSettings	正在加载设置…	Loading settings…
 Main.Local	本地	Local
 Main.ModeMirror	镜像到右侧	Mirror to the right
+Main.ModeMirrorDesc	以左侧为准，右侧多余的文件会被删除。	Left wins; extra files on the right are deleted.
 Main.ModeTwoWay	双向同步	Two-way sync
+Main.ModeTwoWayDesc	保留两侧文件并合并各自的变更。	Keep files on both sides and merge changes from either side.
 Main.ModeUpdate	更新到右侧	Update to the right
+Main.ModeUpdateDesc	仅向右侧新增或更新，不删除右侧独有的文件。	Only add or update on the right; files unique to the right are kept.
 Main.NewSync	新建同步	New sync
 Main.NoEndpoint	未选择端点	No endpoint selected
 Main.NoProfileSelected	未选择同步配置	No Profile selected
-Main.PickEndpointsToCompare	选择左右端点后即可比较	Choose the left and right endpoints to compare
 Main.PickLeftCloud	选择左侧云端端点	Choose the left cloud endpoint
 Main.PickLeftLocal	选择左侧本地端点	Choose the left local endpoint
 Main.PickRightCloud	选择右侧云端端点	Choose the right cloud endpoint
 Main.PickRightLocal	选择右侧本地端点	Choose the right local endpoint
+Main.ProfileRowMenu	更多操作	More actions
 Main.ProfileRefreshFailed	刷新 Profile 列表失败：{0}	Refreshing the Profile list failed: {0}
 Main.ProfileSyncedFromCloud	已同步 Profile“{0}”。	Synced Profile "{0}".
 Main.ProfileWorkspace	Profile 工作区	Profile workspace
@@ -47,14 +49,22 @@ Main.RightEndpointPath	右侧端点路径	Right endpoint path
 Main.RightRelativePath	右侧相对路径	Right relative path
 Main.SaveAsBatchJob	保存为批处理作业…	Save as a batch job…
 Main.ScheduleTasks	计划任务	Scheduled tasks
-Main.SelectedPrefix	已选择 	Selected 
-Main.SelectedSuffix	 项  ·  并发 	 items  ·  concurrent 
+Main.SelectedPrefix	已选 	Selected
+Main.SelectedSuffix	 项  ·  并发 	 items  ·  concurrent
+Main.SelectedCountOf	{0} / {1}	{0} / {1}
+Main.SelectAllTooltip	全选	Select all
+Main.DeselectAllTooltip	取消全选	Clear selection
 Main.Settings	设置	Settings
 Main.ShowAllChanges	显示全部变更	Show all changes
 Main.Size	大小	Size
 Main.StartSync	开始同步	Start sync
 Main.SwapEndpoints	交换左右端点	Swap the two endpoints
+Main.SyncModeLabel	同步模式	Sync mode
 Main.SyncProfiles	同步配置	Sync profiles
+Main.StepChooseLeft	选择左端点	Choose the left endpoint
+Main.StepChooseRight	选择右端点	Choose the right endpoint
+Main.StepCompare	比较两端点	Compare the two endpoints
+Main.EmptyStateGuideSubtitle	按以下步骤选择两个端点，然后比较。	Follow these steps to pick the two endpoints, then compare.
 Main.ThisRunChanges	本次变更	Changes in this run
 Main.TotalPending	总计（待传输）	Total (pending transfer)
 Main.UploadSummaryEmpty	上传 0 项	0 uploads

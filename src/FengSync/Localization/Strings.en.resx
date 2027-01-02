@@ -1341,6 +1341,9 @@ Exported profile files are not deleted.</value>
   <data name="Main.DeleteSummaryEmpty" xml:space="preserve">
     <value>0 deletions</value>
   </data>
+  <data name="Main.DeselectAllTooltip" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
   <data name="Main.DirectionLeftToRight" xml:space="preserve">
     <value>Left → right</value>
   </data>
@@ -1374,8 +1377,8 @@ Exported profile files are not deleted.</value>
   <data name="Main.EditProfileTooltip" xml:space="preserve">
     <value>Edit Profile</value>
   </data>
-  <data name="Main.EmptyPickEndpoints" xml:space="preserve">
-    <value>Choose two endpoints, then click Compare</value>
+  <data name="Main.EmptyStateGuideSubtitle" xml:space="preserve">
+    <value>Follow these steps to pick the two endpoints, then compare.</value>
   </data>
   <data name="Main.EnableFile" xml:space="preserve">
     <value>Re-enable this file</value>
@@ -1535,17 +1538,26 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Main.ModeMirrorArrow" xml:space="preserve">
     <value>Mirror →</value>
   </data>
+  <data name="Main.ModeMirrorDesc" xml:space="preserve">
+    <value>Left wins; extra files on the right are deleted.</value>
+  </data>
   <data name="Main.ModeTwoWay" xml:space="preserve">
     <value>Two-way sync</value>
   </data>
   <data name="Main.ModeTwoWayArrow" xml:space="preserve">
     <value>Two-way ↔</value>
   </data>
+  <data name="Main.ModeTwoWayDesc" xml:space="preserve">
+    <value>Keep files on both sides and merge changes from either side.</value>
+  </data>
   <data name="Main.ModeUpdate" xml:space="preserve">
     <value>Update to the right</value>
   </data>
   <data name="Main.ModeUpdateArrow" xml:space="preserve">
     <value>Update →</value>
+  </data>
+  <data name="Main.ModeUpdateDesc" xml:space="preserve">
+    <value>Only add or update on the right; files unique to the right are kept.</value>
   </data>
   <data name="Main.MoveIn" xml:space="preserve">
     <value>Move {1} on the {0}{2}{3}{4}</value>
@@ -1595,9 +1607,6 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Main.PickEndpointsBelow" xml:space="preserve">
     <value>Choose two endpoints below and click compare</value>
   </data>
-  <data name="Main.PickEndpointsToCompare" xml:space="preserve">
-    <value>Choose the left and right endpoints to compare</value>
-  </data>
   <data name="Main.PickEndpointsToCompareFull" xml:space="preserve">
     <value>Choose the left and right endpoints and compare.</value>
   </data>
@@ -1639,6 +1648,9 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   </data>
   <data name="Main.ProfileRemoved" xml:space="preserve">
     <value>The profile was removed from this project.</value>
+  </data>
+  <data name="Main.ProfileRowMenu" xml:space="preserve">
+    <value>More actions</value>
   </data>
   <data name="Main.ProfileSavedToFile" xml:space="preserve">
     <value>The profile was saved to a file.</value>
@@ -1715,6 +1727,9 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Main.SelectAProfile" xml:space="preserve">
     <value>Select a profile first.</value>
   </data>
+  <data name="Main.SelectAllTooltip" xml:space="preserve">
+    <value>Select all</value>
+  </data>
   <data name="Main.SelectProfileToCopy" xml:space="preserve">
     <value>Select the profile you want to copy.</value>
   </data>
@@ -1727,11 +1742,14 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Main.SelectRowsToOverwrite" xml:space="preserve">
     <value>Select the rows whose overwrite direction you want to change.</value>
   </data>
+  <data name="Main.SelectedCountOf" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
   <data name="Main.SelectedPrefix" xml:space="preserve">
-    <value>Selected </value>
+    <value>Selected</value>
   </data>
   <data name="Main.SelectedSuffix" xml:space="preserve">
-    <value> items  ·  concurrent </value>
+    <value> items  ·  concurrent</value>
   </data>
   <data name="Main.Settings" xml:space="preserve">
     <value>Settings</value>
@@ -1762,6 +1780,15 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   </data>
   <data name="Main.StartSync" xml:space="preserve">
     <value>Start sync</value>
+  </data>
+  <data name="Main.StepChooseLeft" xml:space="preserve">
+    <value>Choose the left endpoint</value>
+  </data>
+  <data name="Main.StepChooseRight" xml:space="preserve">
+    <value>Choose the right endpoint</value>
+  </data>
+  <data name="Main.StepCompare" xml:space="preserve">
+    <value>Compare the two endpoints</value>
   </data>
   <data name="Main.SummaryConflict" xml:space="preserve">
     <value>{0} conflicts</value>
@@ -1819,6 +1846,9 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   </data>
   <data name="Main.SyncHasFailures" xml:space="preserve">
     <value>The sync had operations that failed.</value>
+  </data>
+  <data name="Main.SyncModeLabel" xml:space="preserve">
+    <value>Sync mode</value>
   </data>
   <data name="Main.SyncPartiallyFailed" xml:space="preserve">
     <value>The sync partly failed: {0} operations failed; the baseline was not changed.</value>
