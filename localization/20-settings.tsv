@@ -47,7 +47,6 @@ Settings.CloudIntro	以下设置只影响云盘管理里的上传与下载，不
 Settings.CloudConcurrency	同时传输数	Transfers at the same time
 Settings.CloudRetry	失败自动重试次数	Automatic retries after a failure
 Settings.CloudConcurrencyHint	同时传输数可在传输窗口里临时调整，这里设置的是每次启动时的默认值。重试次数填 0 表示失败后直接报告；无论填几，都能在传输窗口里手动重试。	The transfer window can change the number of concurrent transfers temporarily; the value here is what each launch starts from. 0 retries means a failure is reported straight away. Whatever you choose, the transfer window can always retry by hand.
-Settings.SectionRateAndWindow	传输速率与时段	Transfer rate and time window
 Settings.UploadLimit	上传限速	Upload limit
 Settings.DownloadLimit	下载限速	Download limit
 Settings.RateLimitHint	留空或填 0 表示不限速；支持 500K、2M 这类写法。限速是 rclone 的进程级设置——实测它不接受按端点分别限速（core/bwlimit 只收一个速率），所以这里设的值对云端浏览、上传、下载一视同仁，并且只在有传输进行时生效，传输结束就恢复不限速。	Empty or 0 means no limit; values like 500K and 2M are accepted. The limit belongs to the rclone process: measured against rclone, it cannot be set per endpoint (core/bwlimit takes a single rate), so the value here applies equally to browsing, uploading and downloading, and only while a transfer is running — it goes back to unlimited once the transfers finish.
@@ -56,23 +55,18 @@ Settings.WindowEnd	仅在此时间段传输（结束）	Transfer only in this wi
 Settings.WindowHint	格式 HH:mm，留空表示任何时间都可以传输。时段外排队中的传输会一直等待，不会被取消；跨午夜（如 22:00–06:00）按一整段处理。实测 rclone 的限速时间表只能改速率、不能让传输停下来，所以这一项由本程序在队列上实现。	Format HH:mm; empty means transfers may run at any time. Transfers queued outside the window keep waiting and are never cancelled, and a window that crosses midnight (22:00–06:00) is treated as one span. Measured against rclone, its bandwidth schedule can only change the rate, not stop a transfer, so this one is implemented on the queue.
 Settings.AfterTransfer	全部传输成功后	After every transfer has succeeded
 Settings.AfterTransferHint	只在整批传输全部成功时才触发；有任何一项失败就只报告，不会关机。执行前会再确认一次，因此需要保持传输窗口打开——没有人能应答的确认框不应该变成一次关机。	It runs only when the whole batch succeeded; a single failure means the action is just reported and nothing shuts down. It asks once more before running, so keep the transfer window open — a confirmation nobody can answer should not turn into a shutdown.
-Settings.SectionProxy	网络代理	Network proxy
 Settings.ProxyServer	代理服务器	Proxy server
 Settings.ProxyHint	留空表示自动：先用环境变量里的 HTTP_PROXY/HTTPS_PROXY，再用 Windows 的 Internet 选项。填写 host:port（如 proxy.corp:8080）或带协议的完整地址（如 http://proxy.corp:8080、socks5://127.0.0.1:1080）。只影响本程序自己启动的 rclone 进程——云盘浏览、挂载、SFTP 服务与同步任务都会走它，不会修改系统或其他程序的代理设置。代理在 rclone 启动时确定，改动需重启程序后才生效。	Empty means automatic: first the HTTP_PROXY/HTTPS_PROXY environment variables, then the Windows Internet options. Enter host:port (for example proxy.corp:8080) or a full address with a scheme (http://proxy.corp:8080, socks5://127.0.0.1:1080). This affects only the rclone processes this program starts — cloud browsing, mounts, the SFTP service and sync jobs all go through it — and never changes the system or another program's proxy settings. The proxy is fixed when rclone starts, so a change takes effect after a restart.
-Settings.SectionDownload	下载	Download
 Settings.DefaultDownloadDirectory	默认下载目录	Default download folder
 Settings.Browse	Browse…	Browse…
 Settings.DownloadHint	留空表示每次下载都询问保存位置。设置了目录后，同名文件仍会在覆盖前确认。	Empty means every download asks where to save it. With a folder set, a file of the same name is still confirmed before it is overwritten.
-Settings.SectionUpload	上传	Upload
 Settings.ConflictAsk	每次询问	Ask every time
 Settings.ConflictOverwrite	直接覆盖	Overwrite
 Settings.ConflictSkip	跳过同名文件	Skip files of the same name
 Settings.ConflictKeepBoth	保留两者（重命名）	Keep both (rename)
 Settings.ConflictTarget	目标目录已有同名文件时	When the destination already has a file of the same name
-Settings.SectionBehaviour	行为	Behaviour
 Settings.CloudNotify	云盘传输完成时显示通知	Show a notification when a cloud transfer finishes
 Settings.CloudResumeOnStartup	启动时恢复上次未完成的云盘传输	Resume the last unfinished cloud transfers at startup
-Settings.SectionMount	挂载	Mounts
 Settings.MountCacheLimit	VFS 缓存上限	VFS cache limit
 Settings.MountCacheHint	留空或填 0 表示不限制缓存大小（rclone 的默认值），缓存会一直增长到磁盘占满。这里是新建挂载的默认值，单个挂载可以在挂载对话框的“高级选项”里单独覆盖。缓存目录、占用大小和清理按钮在云盘管理的设置里。	Empty or 0 means the cache is not capped (rclone's own default), and it grows until the disk is full. This is the default for new mounts; an individual mount can override it under "Advanced" in the mount dialog. The cache folder, its size and the clear button are in the cloud management settings.
 Settings.PickDownloadDirectory	选择默认下载目录	Choose the default download folder
@@ -87,3 +81,10 @@ Settings.Dirty	有未应用的更改	There are unapplied changes
 Settings.CloudWindowTitle	云盘管理设置	Cloud management settings
 Settings.FailedMounts	失效挂载	Failed mounts
 Settings.NoFailedMounts	当前没有失效的挂载。	There are no failed mounts right now.
+Settings.GroupTransfer	传输	Transfers
+Settings.GroupDownloadConflict	下载与冲突	Downloads and conflicts
+Settings.GroupBehaviour	行为	Behaviour
+Settings.GroupMountCache	挂载与缓存	Mounts and cache
+Settings.RestoreMountsHint	重启或重建已记录、但当前未挂载的项。	Restarts or re-creates recorded items that are not mounted right now.
+Settings.ReconnectMountsHint	仅针对失败或不健康的挂载重新挂载。	Re-mounts only mounts that failed or are unhealthy.
+Settings.ClearCacheHint	清空全局 VFS 缓存，下次访问时重新下载。	Clears the global VFS cache; files are downloaded again on the next access.

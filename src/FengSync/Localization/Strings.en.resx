@@ -2254,11 +2254,20 @@ Delete the endpoint anyway?</value>
   <data name="Mgr.EndpointListName" xml:space="preserve">
     <value>Cloud endpoint list</value>
   </data>
+  <data name="Mgr.EndpointMoreAction" xml:space="preserve">
+    <value>Open the more-actions menu for this endpoint</value>
+  </data>
+  <data name="Mgr.EndpointMoreName" xml:space="preserve">
+    <value>More actions</value>
+  </data>
   <data name="Mgr.EndpointRenamed" xml:space="preserve">
     <value>Renamed the endpoint “{0}” to “{1}”.</value>
   </data>
   <data name="Mgr.EndpointRenamedWithProfiles" xml:space="preserve">
     <value>Renamed the endpoint “{0}” to “{1}” and updated the paths of {2} sync tasks.</value>
+  </data>
+  <data name="Mgr.EndpointSearchClear" xml:space="preserve">
+    <value>Clear the endpoint search terms</value>
   </data>
   <data name="Mgr.EndpointSortByName" xml:space="preserve">
     <value>Cloud endpoint sort order</value>
@@ -2442,6 +2451,15 @@ Continue?</value>
   <data name="Mgr.MountScanFailed" xml:space="preserve">
     <value>Scanning the mounts failed: {0}</value>
   </data>
+  <data name="Mgr.MountStatusError" xml:space="preserve">
+    <value>Mount issue · {0}</value>
+  </data>
+  <data name="Mgr.MountStatusMounted" xml:space="preserve">
+    <value>Mounted · {0}</value>
+  </data>
+  <data name="Mgr.MountStatusUnmounted" xml:space="preserve">
+    <value>Not mounted</value>
+  </data>
   <data name="Mgr.Mounting" xml:space="preserve">
     <value>Mounting {0} → {1}…</value>
   </data>
@@ -2474,6 +2492,18 @@ Continue?</value>
   </data>
   <data name="Mgr.NoEndpoints" xml:space="preserve">
     <value>There is no cloud endpoint yet. Click "New endpoint" to create one.</value>
+  </data>
+  <data name="Mgr.NoEndpointsDetail" xml:space="preserve">
+    <value>Create an endpoint, or import one from an exported configuration, to start connecting your cloud storage.</value>
+  </data>
+  <data name="Mgr.NoEndpointsImport" xml:space="preserve">
+    <value>Import configuration</value>
+  </data>
+  <data name="Mgr.NoEndpointsNew" xml:space="preserve">
+    <value>New endpoint</value>
+  </data>
+  <data name="Mgr.NoEndpointsTitle" xml:space="preserve">
+    <value>No cloud drive endpoints yet</value>
   </data>
   <data name="Mgr.NoEndpointsToCheck" xml:space="preserve">
     <value>There are no endpoints to check.</value>
@@ -2558,9 +2588,6 @@ Continue?</value>
   </data>
   <data name="Mgr.PathWithPrefix" xml:space="preserve">
     <value>{0}:/{1}    (prefix /{2}, enforced by rclone, cannot be stepped outside)</value>
-  </data>
-  <data name="Mgr.PickCloud" xml:space="preserve">
-    <value>Choose a cloud drive</value>
   </data>
   <data name="Mgr.PickCloudDirectory" xml:space="preserve">
     <value>Choose a folder on a cloud drive first.</value>
@@ -2854,6 +2881,9 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Mgr.TransferRowLabel" xml:space="preserve">
     <value>Transfer</value>
+  </data>
+  <data name="Mgr.TransfersActiveCount" xml:space="preserve">
+    <value>{0} transfer(s) active</value>
   </data>
   <data name="Mgr.TrashEmpty" xml:space="preserve">
     <value>The recycle bin is empty, so there is nothing to delete.</value>
@@ -4404,6 +4434,9 @@ It will be cancelled first and then mounted once more with the same settings.</v
   <data name="Settings.CleanupTemporary" xml:space="preserve">
     <value>Clean up expired local temporary files</value>
   </data>
+  <data name="Settings.ClearCacheHint" xml:space="preserve">
+    <value>Clears the global VFS cache; files are downloaded again on the next access.</value>
+  </data>
   <data name="Settings.CloudConcurrency" xml:space="preserve">
     <value>Transfers at the same time</value>
   </data>
@@ -4463,6 +4496,18 @@ It will be cancelled first and then mounted once more with the same settings.</v
   </data>
   <data name="Settings.FailedMounts" xml:space="preserve">
     <value>Failed mounts</value>
+  </data>
+  <data name="Settings.GroupBehaviour" xml:space="preserve">
+    <value>Behaviour</value>
+  </data>
+  <data name="Settings.GroupDownloadConflict" xml:space="preserve">
+    <value>Downloads and conflicts</value>
+  </data>
+  <data name="Settings.GroupMountCache" xml:space="preserve">
+    <value>Mounts and cache</value>
+  </data>
+  <data name="Settings.GroupTransfer" xml:space="preserve">
+    <value>Transfers</value>
   </data>
   <data name="Settings.HistoryForProfile" xml:space="preserve">
     <value>Opens the run history of Profile "{0}".</value>
@@ -4553,8 +4598,14 @@ Started: {1}
   <data name="Settings.RateLimitHint" xml:space="preserve">
     <value>Empty or 0 means no limit; values like 500K and 2M are accepted. The limit belongs to the rclone process: measured against rclone, it cannot be set per endpoint (core/bwlimit takes a single rate), so the value here applies equally to browsing, uploading and downloading, and only while a transfer is running — it goes back to unlimited once the transfers finish.</value>
   </data>
+  <data name="Settings.ReconnectMountsHint" xml:space="preserve">
+    <value>Re-mounts only mounts that failed or are unhealthy.</value>
+  </data>
   <data name="Settings.ResetPage" xml:space="preserve">
     <value>Restore this page's defaults</value>
+  </data>
+  <data name="Settings.RestoreMountsHint" xml:space="preserve">
+    <value>Restarts or re-creates recorded items that are not mounted right now.</value>
   </data>
   <data name="Settings.ResumeMinimum" xml:space="preserve">
     <value>Smallest file that is resumed rather than restarted</value>
@@ -4565,14 +4616,8 @@ Started: {1}
   <data name="Settings.SectionAppearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
-  <data name="Settings.SectionBehaviour" xml:space="preserve">
-    <value>Behaviour</value>
-  </data>
   <data name="Settings.SectionDefaults" xml:space="preserve">
     <value>Defaults</value>
-  </data>
-  <data name="Settings.SectionDownload" xml:space="preserve">
-    <value>Download</value>
   </data>
   <data name="Settings.SectionGeneral" xml:space="preserve">
     <value>General</value>
@@ -4580,20 +4625,8 @@ Started: {1}
   <data name="Settings.SectionMaintenance" xml:space="preserve">
     <value>Maintenance</value>
   </data>
-  <data name="Settings.SectionMount" xml:space="preserve">
-    <value>Mounts</value>
-  </data>
   <data name="Settings.SectionNotifications" xml:space="preserve">
     <value>Notifications and logs</value>
-  </data>
-  <data name="Settings.SectionProxy" xml:space="preserve">
-    <value>Network proxy</value>
-  </data>
-  <data name="Settings.SectionRateAndWindow" xml:space="preserve">
-    <value>Transfer rate and time window</value>
-  </data>
-  <data name="Settings.SectionUpload" xml:space="preserve">
-    <value>Upload</value>
   </data>
   <data name="Settings.SettingsFile" xml:space="preserve">
     <value>Settings file: {0}</value>

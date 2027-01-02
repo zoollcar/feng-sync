@@ -37,6 +37,7 @@ public partial class CloudManagerSettingsWindow : Window
     private TextBlock _statusText = null!;
     private TextBlock _noFailedText = null!;
     private ListBox _failedMountList = null!;
+    private StackPanel _maintenancePanel = null!;
     private Button _restoreButton = null!;
     private Button _reconnectButton = null!;
     private Button _clearCacheButton = null!;
@@ -67,61 +68,30 @@ public partial class CloudManagerSettingsWindow : Window
             Style = caption,
             TextWrapping = TextWrapping.Wrap
         });
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.CloudConcurrency"), NewTextBox("SettingsCloudConcurrency", _initial.CloudMaxConcurrentTransfers.ToString()), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.CloudRetry"), NewTextBox("SettingsCloudRetry", _initial.CloudRetryCount.ToString()), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.CloudConcurrencyHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
 
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionRateAndWindow"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.UploadLimit"), NewTextBox("SettingsCloudUploadLimit",
+        // 传输: concurrency, retry, rate limits, time window and the post-transfer action all govern how bytes move.
+        var transfer = NewGroup(Tr.F("Settings.GroupTransfer"), section);
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.CloudConcurrency"), NewTextBox("SettingsCloudConcurrency", _initial.CloudMaxConcurrentTransfers.ToString()), caption));
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.CloudRetry"), NewTextBox("SettingsCloudRetry", _initial.CloudRetryCount.ToString()), caption));
+        transfer.Children.Add(Hint(Tr.F("Settings.CloudConcurrencyHint"), caption));
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.UploadLimit"), NewTextBox("SettingsCloudUploadLimit",
             _initial.CloudUploadLimitBytesPerSecond > 0 ? ByteSize.Format(_initial.CloudUploadLimitBytesPerSecond) : ""), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.DownloadLimit"), NewTextBox("SettingsCloudDownloadLimit",
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.DownloadLimit"), NewTextBox("SettingsCloudDownloadLimit",
             _initial.CloudDownloadLimitBytesPerSecond > 0 ? ByteSize.Format(_initial.CloudDownloadLimitBytesPerSecond) : ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.RateLimitHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.WindowStart"), NewTextBox("SettingsCloudWindowStart",
+        transfer.Children.Add(Hint(Tr.F("Settings.RateLimitHint"), caption));
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.WindowStart"), NewTextBox("SettingsCloudWindowStart",
             _initial.CloudTransferTimeWindow?.Start.ToString("HH\\:mm") ?? ""), caption));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.WindowEnd"), NewTextBox("SettingsCloudWindowEnd",
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.WindowEnd"), NewTextBox("SettingsCloudWindowEnd",
             _initial.CloudTransferTimeWindow?.End.ToString("HH\\:mm") ?? ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.WindowHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
+        transfer.Children.Add(Hint(Tr.F("Settings.WindowHint"), caption));
         var afterTransfer = NewComboBox("SettingsCloudAfterTransfer", 220, (int)_initial.CloudAfterTransfer,
             [.. Enum.GetValues<CloudAfterTransferAction>().Select(CloudPostTransferAction.Describe)]);
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.AfterTransfer"), afterTransfer, caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.AfterTransferHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
+        transfer.Children.Add(NewLabeledRow(Tr.F("Settings.AfterTransfer"), afterTransfer, caption));
+        transfer.Children.Add(Hint(Tr.F("Settings.AfterTransferHint"), caption));
+        sp.Children.Add(transfer);
 
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionProxy"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.ProxyServer"), NewTextBox("SettingsCloudProxy", _initial.RcloneProxy ?? ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.ProxyHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionDownload"), section));
+        // 下载与冲突: where downloads land and how same-name files are resolved.
+        var download = NewGroup(Tr.F("Settings.GroupDownloadConflict"), section);
         var folder = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         folder.Children.Add(new TextBlock { Text = Tr.F("Settings.DefaultDownloadDirectory"), Style = caption, Margin = new Thickness(0, 0, 0, 6) });
         var dock = new DockPanel();
@@ -132,53 +102,46 @@ public partial class CloudManagerSettingsWindow : Window
         _downloadDirectoryBox = NewTextBox("SettingsCloudDownloadDirectory", _initial.CloudDownloadDirectory ?? "");
         dock.Children.Add(_downloadDirectoryBox);
         folder.Children.Add(dock);
-        folder.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.DownloadHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
-        sp.Children.Add(folder);
-
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionUpload"), section));
+        folder.Children.Add(Hint(Tr.F("Settings.DownloadHint"), caption));
+        download.Children.Add(folder);
         var conflict = NewComboBox("SettingsCloudConflict", 220, SettingsWindow.ConflictIndex(_initial.CloudUploadConflict),
             [Tr.F("Settings.ConflictAsk"), Tr.F("Settings.ConflictOverwrite"), Tr.F("Settings.ConflictSkip"), Tr.F("Settings.ConflictKeepBoth")]);
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.ConflictTarget"), conflict, caption));
+        download.Children.Add(NewLabeledRow(Tr.F("Settings.ConflictTarget"), conflict, caption));
+        sp.Children.Add(download);
 
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionBehaviour"), section));
-        sp.Children.Add(NewCheckbox("SettingsCloudNotify", Tr.F("Settings.CloudNotify"), _initial.CloudNotifyOnCompletion));
-        sp.Children.Add(NewCheckbox("SettingsCloudResumeOnStartup", Tr.F("Settings.CloudResumeOnStartup"), _initial.CloudResumeOnStartup));
+        // 行为: proxy, notifications and startup resume are how the program behaves around the transfers.
+        var behaviour = NewGroup(Tr.F("Settings.GroupBehaviour"), section);
+        behaviour.Children.Add(NewLabeledRow(Tr.F("Settings.ProxyServer"), NewTextBox("SettingsCloudProxy", _initial.RcloneProxy ?? ""), caption));
+        behaviour.Children.Add(Hint(Tr.F("Settings.ProxyHint"), caption));
+        behaviour.Children.Add(NewCheckbox("SettingsCloudNotify", Tr.F("Settings.CloudNotify"), _initial.CloudNotifyOnCompletion));
+        behaviour.Children.Add(NewCheckbox("SettingsCloudResumeOnStartup", Tr.F("Settings.CloudResumeOnStartup"), _initial.CloudResumeOnStartup));
+        sp.Children.Add(behaviour);
 
-        sp.Children.Add(NewHeader(Tr.F("Settings.SectionMount"), section));
-        sp.Children.Add(NewLabeledRow(Tr.F("Settings.MountCacheLimit"), NewTextBox("SettingsMountCacheLimit",
+        // 挂载与缓存: the VFS cache and the three recovery actions live together, separate from the transfer rules.
+        var mount = NewGroup(Tr.F("Settings.GroupMountCache"), section);
+        mount.Children.Add(NewLabeledRow(Tr.F("Settings.MountCacheLimit"), NewTextBox("SettingsMountCacheLimit",
             _initial.MountCacheMaxSizeBytes > 0 ? ByteSize.Format(_initial.MountCacheMaxSizeBytes) : ""), caption));
-        sp.Children.Add(new TextBlock
-        {
-            Text = Tr.F("Settings.MountCacheHint"),
-            Style = caption,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 4, 0, 0)
-        });
+        mount.Children.Add(Hint(Tr.F("Settings.MountCacheHint"), caption));
         _cacheText = new TextBlock { Style = caption, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
         AutomationProperties.SetAutomationId(_cacheText, "CloudSettingsMountCache");
-        sp.Children.Add(_cacheText);
-        _clearCacheButton = NewButton("ClearCloudMountCache", Tr.F("Mgr.ClearCache"), SecondaryStyle(), 120);
-        AutomationProperties.SetName(_clearCacheButton, Tr.F("Mgr.ClearCacheName"));
-        _clearCacheButton.Click += ClearMountCache_Click;
-        sp.Children.Add(_clearCacheButton);
+        mount.Children.Add(_cacheText);
 
-        _pendingText = new TextBlock { Style = caption, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 14, 0, 0) };
+        // The maintenance actions own one panel so a running operation can disable all three together; each
+        // action keeps its own one-line description, and the cache-clear action is styled as destructive.
+        _maintenancePanel = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+
+        _pendingText = new TextBlock { Style = caption, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
         AutomationProperties.SetAutomationId(_pendingText, "CloudMountPending");
-        sp.Children.Add(_pendingText);
+        _maintenancePanel.Children.Add(_pendingText);
         _restoreButton = NewButton("RestoreCloudMounts", Tr.F("Mgr.RestoreMounts"), SecondaryStyle(), 120);
         AutomationProperties.SetName(_restoreButton, Tr.F("Mgr.RestoreMountsName"));
         _restoreButton.Click += RestoreMounts_Click;
-        sp.Children.Add(_restoreButton);
+        _maintenancePanel.Children.Add(_restoreButton);
+        _maintenancePanel.Children.Add(Hint(Tr.F("Settings.RestoreMountsHint"), caption));
 
-        sp.Children.Add(new TextBlock { Text = Tr.F("Settings.FailedMounts"), Style = caption, Margin = new Thickness(0, 14, 0, 4) });
+        _maintenancePanel.Children.Add(new TextBlock { Text = Tr.F("Settings.FailedMounts"), Style = caption, Margin = new Thickness(0, 14, 0, 4) });
         _noFailedText = new TextBlock { Text = Tr.F("Settings.NoFailedMounts"), Style = caption, Visibility = Visibility.Collapsed };
-        sp.Children.Add(_noFailedText);
+        _maintenancePanel.Children.Add(_noFailedText);
         _failedMountList = new ListBox
         {
             MaxHeight = 140,
@@ -189,15 +152,24 @@ public partial class CloudManagerSettingsWindow : Window
         };
         AutomationProperties.SetAutomationId(_failedMountList, "CloudSettingsFailedMounts");
         _failedMountList.SelectionChanged += (_, _) => UpdateMountButtons();
-        sp.Children.Add(_failedMountList);
+        _maintenancePanel.Children.Add(_failedMountList);
         _reconnectButton = NewButton("ReconnectCloudMount", Tr.F("Mgr.ReconnectMount"), SecondaryStyle(), 120);
         AutomationProperties.SetName(_reconnectButton, Tr.F("Mgr.ReconnectMountName"));
         _reconnectButton.Click += ReconnectMount_Click;
-        sp.Children.Add(_reconnectButton);
+        _maintenancePanel.Children.Add(_reconnectButton);
+        _maintenancePanel.Children.Add(Hint(Tr.F("Settings.ReconnectMountsHint"), caption));
+
+        _clearCacheButton = NewButton("ClearCloudMountCache", Tr.F("Mgr.ClearCache"), DangerStyle(), 120);
+        AutomationProperties.SetName(_clearCacheButton, Tr.F("Mgr.ClearCacheName"));
+        _clearCacheButton.Click += ClearMountCache_Click;
+        _maintenancePanel.Children.Add(_clearCacheButton);
+        _maintenancePanel.Children.Add(Hint(Tr.F("Settings.ClearCacheHint"), caption));
 
         _statusText = new TextBlock { Style = caption, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         AutomationProperties.SetAutomationId(_statusText, "CloudSettingsMountStatus");
-        sp.Children.Add(_statusText);
+        _maintenancePanel.Children.Add(_statusText);
+        mount.Children.Add(_maintenancePanel);
+        sp.Children.Add(mount);
 
         ContentHost.Children.Add(sp);
         UpdateMountButtons();
@@ -226,8 +198,14 @@ public partial class CloudManagerSettingsWindow : Window
         UpdateMountButtons();
     }
 
+    /// <summary>Whether the three maintenance actions are clickable; disabled while a maintenance action runs.</summary>
+    internal bool MaintenanceActionsEnabled => _maintenancePanel.IsEnabled;
+
     private void UpdateMountButtons()
     {
+        // The whole maintenance group goes disabled while any action runs, so a second click cannot interleave
+        // with the scan or the cache clear; the status line carries the busy message.
+        _maintenancePanel.IsEnabled = !_mountBusy;
         _restoreButton.IsEnabled = _mountService is not null && _restorePlan.Any(item => item.CanRestore) && !_mountBusy;
         _reconnectButton.IsEnabled = _mountService is not null
             && _failedMountList.SelectedItem is MountInfo { CanUnmount: true, IsHealthy: false } && !_mountBusy;
@@ -383,6 +361,24 @@ public partial class CloudManagerSettingsWindow : Window
     }
 
     private Style SecondaryStyle() => (Style)Application.Current.Resources["SecondaryButtonStyle"];
+
+    private Style DangerStyle() => (Style)Application.Current.Resources["DangerButtonStyle"];
+
+    /// <summary>A titled card grouping related settings; the page reads as four short sections instead of one long stack.</summary>
+    private StackPanel NewGroup(string title, Style section)
+    {
+        var panel = new StackPanel { Margin = new Thickness(0, 16, 0, 0) };
+        panel.Children.Add(new TextBlock { Text = title, Style = section, Margin = new Thickness(0, 0, 0, 10) });
+        return panel;
+    }
+
+    private static TextBlock Hint(string text, Style caption) => new()
+    {
+        Text = text,
+        Style = caption,
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(0, 4, 0, 0)
+    };
 
     private Button NewButton(string? id, string text, Style style, double minWidth)
     {

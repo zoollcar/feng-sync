@@ -302,7 +302,6 @@ Mgr.PasteRenamed	{0} 个同名文件改名为保留两者	{0} files with the sam
 Mgr.PasteSelectPrefix	请先选择要	Select the items you want to 
 Mgr.PasteSelectSuffix	的项目。	 first.
 Mgr.PasteSkipped	已跳过 {0} 个同名项目。	Skipped {0} items with the same name.
-Mgr.PickCloud	请选择一个云盘	Choose a cloud drive
 Mgr.PickCloudDirectory	请先选择一个云盘的目录。	Choose a folder on a cloud drive first.
 Mgr.PickCloudEndpointFirst	请先选择云端端点。	Choose a cloud endpoint first.
 Mgr.PickCloudFirst	请先选择云盘。	Choose a cloud drive first.
@@ -373,3 +372,14 @@ Mgr.SettingsApplied	云盘管理设置已应用。	Cloud management settings app
 Mgr.ResidualMounts	残留挂载	Leftover mounts
 Mgr.ResidualMountsName	残留挂载列表	Leftover mount list
 Mgr.ResidualMountsHint	右键可取消本应用启动的挂载	Right-click to unmount a mount started by this application
+Mgr.MountStatusMounted	已挂载 · {0}	Mounted · {0}
+Mgr.MountStatusError	挂载异常 · {0}	Mount issue · {0}
+Mgr.MountStatusUnmounted	未挂载	Not mounted
+Mgr.EndpointMoreName	更多操作	More actions
+Mgr.EndpointMoreAction	打开该端点的更多操作菜单	Open the more-actions menu for this endpoint
+Mgr.EndpointSearchClear	清除端点搜索条件	Clear the endpoint search terms
+Mgr.NoEndpointsTitle	还没有云盘端点	No cloud drive endpoints yet
+Mgr.NoEndpointsDetail	新建一个端点，或从导出的配置文件导入，开始连接云端存储。	Create an endpoint, or import one from an exported configuration, to start connecting your cloud storage.
+Mgr.NoEndpointsNew	新建端点	New endpoint
+Mgr.NoEndpointsImport	导入配置	Import configuration
+Mgr.TransfersActiveCount	正在传输 {0} 项	{0} transfer(s) active

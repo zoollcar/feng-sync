@@ -474,6 +474,14 @@ public sealed class CloudTransferQueue : INotifyPropertyChanged
         private set { if (_activeCount == value) return; _activeCount = value; Raise(nameof(ActiveCount)); Raise(nameof(HasActiveTransfers)); Raise(nameof(SummaryText)); }
     }
     public bool HasActiveTransfers => _activeCount > 0;
+
+    /// <summary>
+    /// Tasks still outstanding: waiting, running, or parked paused. This is the same set the overall
+    /// percentage averages, so a progress bar and its count badge can show while any of these exists even when
+    /// no concurrency slot has been acquired yet.
+    /// </summary>
+    public int OutstandingCount => Tasks.Count(task => task.State is CloudTransferState.Pending or CloudTransferState.Running or CloudTransferState.Paused);
+    public bool HasOutstandingTasks => OutstandingCount > 0;
     /// <summary>
     /// Deliberately only completed tasks: a cancelled or failed task is the user's queue of things to
     /// continue, so it must not enable a "clear finished" action that would silently drop it.
