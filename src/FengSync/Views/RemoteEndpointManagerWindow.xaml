@@ -13,6 +13,7 @@
         AutomationProperties.AutomationId="RemoteEndpointManagerWindow"
         AutomationProperties.Name="{Binding [Mgr.WindowName], Source={l:Lang}}">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <!-- The two drawings of the browser's one row collection (see ApplyBrowserView): the GridView declared on
              FileList stays the list view, and these two describe the same rows as tiles. A second
              ObservableCollection would split 全选 and the row menu across two sets of rows, so the drawing is
@@ -40,30 +41,62 @@
         </DataTemplate>
         <!-- The endpoint row, shared by the tab that lists the endpoints and the tab that mounts them. One
              definition is what keeps the two drawings from drifting.
-             Four lines per row: the group heading when this row starts one, the endpoint, whether it still
-             answers, and its quota. The heading is part of the row rather than a WPF group header — grouping
-             through the view makes the selector's own items the group objects, and the file browser hangs off
-             the selected endpoint. The failure reason stays in the tooltip so a long error cannot stretch the
-             list. -->
+             Lines per row: the group heading when this row starts one, the endpoint, whether it still
+             answers, its quota, and the mount chip. The heading is part of the row rather than a WPF group
+             header — grouping through the view makes the selector's own items the group objects, and the file
+             browser hangs off the selected endpoint. The failure reason stays in the tooltip so a long error
+             cannot stretch the list. The "⋯" button on the right opens the same row menu as a right click. -->
         <DataTemplate x:Key="EndpointRowTemplate">
-            <StackPanel Margin="0,3">
-                <TextBlock Text="{Binding GroupHeading}" Margin="0,6,0,2" FontWeight="SemiBold">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
-                            <!-- Collapsed rather than empty: a blank line would still leave the gap. -->
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsGroupStart}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionTextStyle}" ToolTip="{Binding Detail}" />
-                <TextBlock Text="{Binding QuotaText}" Style="{StaticResource CaptionTextStyle}" />
-            </StackPanel>
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding GroupHeading}" Margin="0,6,0,2" FontWeight="SemiBold">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionTextStyle}">
+                                <!-- Collapsed rather than empty: a blank line would still leave the gap. -->
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsGroupStart}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource CaptionTextStyle}" ToolTip="{Binding Detail}" />
+                    <TextBlock Text="{Binding QuotaText}" Style="{StaticResource CaptionTextStyle}" />
+                    <!-- Healthy mount: success chip with the mount point. -->
+                    <Border Style="{StaticResource StatusChipSuccessStyle}" Margin="0,3,0,0"
+                            Visibility="{Binding IsMounted, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <fluent:FluentIcon Icon="PlugConnected" Width="14" Height="14" FontSize="14" Style="{StaticResource LibraryIconStyle}" />
+                            <TextBlock Style="{StaticResource StatusChipTextStyle}" Text="{Binding MountStatusText}" Margin="4,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Unhealthy mount: danger chip with the warning marker. -->
+                    <Border Style="{StaticResource StatusChipDangerStyle}" Margin="0,3,0,0"
+                            Visibility="{Binding MountIsError, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <fluent:FluentIcon Icon="Warning" Width="14" Height="14" FontSize="14" Style="{StaticResource LibraryIconStyle}" />
+                            <TextBlock Style="{StaticResource StatusChipTextStyle}" Text="{Binding MountStatusText}" Margin="4,0,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <!-- Not mounted: a plain caption line, no chip, so an empty list stays quiet. -->
+                    <TextBlock Text="{Binding MountStatusText}" Style="{StaticResource CaptionTextStyle}" Margin="0,3,0,0"
+                                Visibility="{Binding IsUnmounted, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="RowMoreButton" Style="{StaticResource IconButtonStyle}" VerticalAlignment="Top" Margin="4,0,0,0"
+                        AutomationProperties.AutomationId="CloudEndpointRowMore"
+                        AutomationProperties.Name="{Binding [Mgr.EndpointMoreAction], Source={l:Lang}}"
+                        ToolTip="{Binding [Mgr.EndpointMoreName], Source={l:Lang}}"
+                        Click="RowMoreButton_Click">
+                    <fluent:FluentIcon Icon="MoreHorizontal" Width="16" Height="16" FontSize="16" Style="{StaticResource LibraryIconStyle}" />
+                </Button>
+            </Grid>
         </DataTemplate>
     </Window.Resources>
     <Grid Margin="18">
@@ -113,26 +146,49 @@
             <Grid Grid.Row="1" Margin="8,12,8,8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                        <!-- The query line: what the list is showing, and nothing that changes it. It used to
-                             also carry 测试全部 / 导入 / 导出 / 导出诊断, which is why it wrapped into three lines
-                             and pushed the widest action button into the next column. Those four moved to the
-                             工具 row below, where they are labels for a question rather than part of a query. -->
-                        <Grid Grid.Row="0">
+                        <!-- First query line: the search box owns the whole row so a long placeholder and the
+                             endpoint names cannot be clipped beside the sort controls. The clear button empties
+                             the box the same way the text change does, so the list re-filters through the one
+                             search handler. -->
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding [Mgr.Search], Source={l:Lang}}" VerticalAlignment="Center" />
-                            <TextBox Grid.Column="1" x:Name="EndpointSearchBox" AutomationProperties.AutomationId="CloudEndpointSearch" AutomationProperties.Name="{Binding [Mgr.SearchEndpointsName], Source={l:Lang}}" Margin="8,0,0,0" Padding="8,6,8,6" TextChanged="EndpointSearch_TextChanged" />
-                            <TextBlock Grid.Column="2" Text="{Binding [Mgr.Sort], Source={l:Lang}}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                            <ComboBox Grid.Column="3" x:Name="EndpointSortBox" AutomationProperties.AutomationId="CloudEndpointSort" AutomationProperties.Name="{Binding [Mgr.EndpointSortByName], Source={l:Lang}}" Margin="8,0,0,0" SelectionChanged="EndpointSort_Changed" />
-                            <Button Grid.Column="4" x:Name="EndpointSortDirectionButton" AutomationProperties.AutomationId="CloudEndpointSortDirection" AutomationProperties.Name="{Binding [Mgr.ToggleEndpointSortDirectionName], Source={l:Lang}}" Content="{Binding [Mgr.Ascending], Source={l:Lang}}" Click="EndpointSortDirection_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
-                            <Button Grid.Column="5" x:Name="NewButton" AutomationProperties.AutomationId="NewCloudEndpoint" AutomationProperties.Name="{Binding [Mgr.NewEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.NewEndpoint], Source={l:Lang}}" Click="New_Click" Margin="12,0,0,0" Style="{StaticResource PrimaryButtonStyle}" />
+                            <TextBlock Grid.Column="0" Text="{Binding [Mgr.Search], Source={l:Lang}}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <Grid Grid.Column="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <fluent:FluentIcon Grid.Column="0" Icon="Search" Width="16" Height="16" FontSize="16" Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource LibraryIconStyle}" />
+                                <TextBox Grid.Column="1" x:Name="EndpointSearchBox" AutomationProperties.AutomationId="CloudEndpointSearch" AutomationProperties.Name="{Binding [Mgr.SearchEndpointsName], Source={l:Lang}}" Margin="8,0,0,0" Padding="8,6,8,6" TextChanged="EndpointSearch_TextChanged" />
+                                <Button Grid.Column="2" x:Name="EndpointSearchClearButton" AutomationProperties.AutomationId="CloudEndpointSearchClear" AutomationProperties.Name="{Binding [Mgr.EndpointSearchClear], Source={l:Lang}}" ToolTip="{Binding [Mgr.EndpointSearchClear], Source={l:Lang}}" Click="EndpointSearchClear_Click" Style="{StaticResource IconButtonStyle}">
+                                    <fluent:FluentIcon Icon="Dismiss" Width="16" Height="16" FontSize="16" Style="{StaticResource LibraryIconStyle}" />
+                                </Button>
+                            </Grid>
+                        </Grid>
+                        <!-- Second query line: the sort choice and its direction on the left, the one selection-free
+                             endpoint action right-aligned. Splitting this off the search line gives the combo
+                             enough width for its labels at the narrowest window. -->
+                        <Grid Grid.Row="1" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding [Mgr.Sort], Source={l:Lang}}" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" x:Name="EndpointSortBox" AutomationProperties.AutomationId="CloudEndpointSort" AutomationProperties.Name="{Binding [Mgr.EndpointSortByName], Source={l:Lang}}" Margin="8,0,0,0" SelectionChanged="EndpointSort_Changed" />
+                            <Button Grid.Column="2" x:Name="EndpointSortDirectionButton" AutomationProperties.AutomationId="CloudEndpointSortDirection" AutomationProperties.Name="{Binding [Mgr.ToggleEndpointSortDirectionName], Source={l:Lang}}" Content="{Binding [Mgr.Ascending], Source={l:Lang}}" Click="EndpointSortDirection_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
+                            <Button Grid.Column="4" x:Name="NewButton" AutomationProperties.AutomationId="NewCloudEndpoint" AutomationProperties.Name="{Binding [Mgr.NewEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.NewEndpoint], Source={l:Lang}}" Click="New_Click" HorizontalAlignment="Right" Style="{StaticResource PrimaryButtonStyle}" />
                         </Grid>
                         <!-- The tab's own list, which takes whatever the toolbar rows leave. Its row
                              template is a shared resource: the mount tab draws the same four-line row for the
@@ -141,13 +197,13 @@
                              重命名 / 分组与标签 / 检查连接 / 删除 all need a row picked first, so a permanent strip
                              of buttons that are mostly off was the wrong shape for them — and 删除 is a red
                              button that destroys an endpoint, which does not belong on a strip of everyday ones. -->
-                        <ListBox Grid.Row="1" x:Name="EndpointList" AutomationProperties.AutomationId="CloudEndpointList" AutomationProperties.Name="{Binding [Mgr.EndpointListName], Source={l:Lang}}" BorderThickness="0" Margin="0,8,0,0" MinHeight="120" SelectionMode="Single" SelectionChanged="EndpointList_SelectionChanged" ContextMenuOpening="EndpointList_ContextMenuOpening" PreviewMouseRightButtonDown="EndpointList_PreviewMouseRightButtonDown" ItemTemplate="{StaticResource EndpointRowTemplate}" />
+                        <ListBox Grid.Row="2" x:Name="EndpointList" AutomationProperties.AutomationId="CloudEndpointList" AutomationProperties.Name="{Binding [Mgr.EndpointListName], Source={l:Lang}}" BorderThickness="0" Margin="0,8,0,0" MinHeight="120" SelectionMode="Single" SelectionChanged="EndpointList_SelectionChanged" ContextMenuOpening="EndpointList_ContextMenuOpening" PreviewMouseRightButtonDown="EndpointList_PreviewMouseRightButtonDown" ItemTemplate="{StaticResource EndpointRowTemplate}" />
                         <!-- 工具 is a question about every endpoint. The actions that need a row picked first
                              live on the row menu (see BuildEndpointMenu); 新建端点 sits beside the query row,
                              because it is the one endpoint command that needs no selection. Still a WrapPanel,
                              because the column is responsive and a row must be able to take a second line
                              rather than be clipped. -->
-                        <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <StackPanel Grid.Row="3" Margin="0,10,0,0">
                             <!-- 工具 leads its own row rather than sitting inline: these are the widest labels in the
                                  column, and the label in front of them was the thing that pushed 导出诊断 onto a
                                  second line at the narrow end. 刷新列表 belongs here rather than beside the list it
@@ -167,7 +223,7 @@
                         <!-- Only special cases land here: a mount whose endpoint was deleted, or one started by
                              another program. Normal mounts belong to a row in the endpoint list and are not
                              repeated. Collapsed when empty so the column keeps its quiet default shape. -->
-                        <Border Grid.Row="3" x:Name="ResidualMountsPanel" Visibility="Collapsed" Margin="0,10,0,0" Padding="8"
+                        <Border Grid.Row="4" x:Name="ResidualMountsPanel" Visibility="Collapsed" Margin="0,10,0,0" Padding="8"
                                 Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}">
                             <StackPanel>
                                 <TextBlock Text="{Binding [Mgr.ResidualMounts], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}" FontWeight="SemiBold" />
@@ -201,8 +257,9 @@
                     <RowDefinition Height="Auto" />  <!-- 0 标题 -->
                     <RowDefinition Height="Auto" />  <!-- 1 地址栏 -->
                     <RowDefinition Height="Auto" />  <!-- 2 传输 -->
-                    <RowDefinition Height="Auto" />  <!-- 3 搜索/排序 + 收藏夹 -->
-                    <RowDefinition Height="*" />     <!-- 4 文件列表 -->
+                    <RowDefinition Height="Auto" />  <!-- 3 搜索 + 子文件夹 -->
+                    <RowDefinition Height="Auto" />  <!-- 4 排序 + 收藏夹 -->
+                    <RowDefinition Height="*" />     <!-- 5 文件列表 -->
                 </Grid.RowDefinitions>
                 <TextBlock Text="{Binding [Mgr.BrowserTitle], Source={l:Lang}}" Style="{StaticResource DisplayTitleTextStyle}" />
 
@@ -280,31 +337,42 @@
                      清空回收站 — is on the file list's right-click menu, which is where a command that acts on a
                      selection is looked for, and a permanent row of seven buttons was mostly disabled. 回收站
                      (the way into the trash folder) joined that menu for the same reason. What stays is the row
-                     whose commands move bytes, which the row menu does not carry.
-                     查看传输 deliberately does not live on this row either: it is the only way into the
-                     transfer window, which reports work that outlives whichever endpoint is on screen, so it
-                     moved down to the strip that stays put when the browser is blank. -->
+                     whose commands move bytes, which the row menu does not carry. The transfer-window entry sits
+                     at the end of this row so it survives the browser going blank, with a count badge for the
+                     outstanding transfers. -->
                 <WrapPanel Grid.Row="2" Margin="0,8,0,8">
                     <TextBlock Text="{Binding [Mgr.TransferRowLabel], Source={l:Lang}}" VerticalAlignment="Center" MinWidth="34" Style="{StaticResource CaptionTextStyle}" />
                     <Button x:Name="PasteButton" AutomationProperties.AutomationId="CloudPaste" AutomationProperties.Name="{Binding [Mgr.PasteName], Source={l:Lang}}" Content="{Binding [Mgr.Paste], Source={l:Lang}}" Click="Paste_Click" Style="{StaticResource SecondaryButtonStyle}" />
                     <Button x:Name="DownloadButton" AutomationProperties.AutomationId="CloudDownload" AutomationProperties.Name="{Binding [Mgr.DownloadName], Source={l:Lang}}" Content="{Binding [Mgr.Download], Source={l:Lang}}" Click="DownloadSelected_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
                     <Button AutomationProperties.Name="{Binding [Mgr.UploadFilesName], Source={l:Lang}}" Content="{Binding [Mgr.UploadFiles], Source={l:Lang}}" Click="UploadFiles_Click" Margin="20,0,0,0" Style="{StaticResource PrimaryButtonStyle}" />
                     <Button AutomationProperties.Name="{Binding [Mgr.UploadFolderName], Source={l:Lang}}" Content="{Binding [Mgr.UploadFolder], Source={l:Lang}}" Click="UploadFolder_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+                    <!-- The entry to the shared transfer window lives on the action row, not the idle bottom strip.
+                         The count badge appears only while transfers are active; an idle queue shows the icon alone. -->
+                    <Button x:Name="OpenTransfersButton" AutomationProperties.AutomationId="OpenCloudTransfers" AutomationProperties.Name="{Binding [Mgr.OpenTransfersName], Source={l:Lang}}" ToolTip="{Binding [Mgr.ViewTransfers], Source={l:Lang}}" Click="OpenTransfers_Click" Style="{StaticResource IconButtonStyle}" Margin="20,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fluent:FluentIcon Icon="ArrowSync" Width="16" Height="16" FontSize="16" Style="{StaticResource LibraryIconStyle}" />
+                            <TextBlock x:Name="TransfersActiveCount" AutomationProperties.AutomationId="CloudTransfersActiveCount" Style="{StaticResource CaptionTextStyle}" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Button>
                 </WrapPanel>
 
-                <!-- The filter row, with 收藏 on the end of it. 收藏 used to be a jump list on a row of its own
-                     beside 最近访问; the visits moved under the address bar — the other place a path is named —
-                     and what was left is a question about the folder on screen, so it belongs here with the search
-                     box and the sort choice. The toggle deliberately carries no static AutomationProperties.Name:
-                     its content changes with the state it reports (收藏此目录 / 取消收藏), and a static name would
-                     replace that state as the accessible name, exactly as it does for a live TextBlock. -->
+                <!-- First filter row: the file name search and its scope. Kept off the sort and favourite controls
+                     so the 180 px search box plus recursive checkbox never share a line that wraps at the
+                     default window width. -->
                 <WrapPanel Grid.Row="3" Margin="0,0,0,8">
                     <TextBlock Text="{Binding [Mgr.Search], Source={l:Lang}}" VerticalAlignment="Center" />
                     <TextBox x:Name="SearchBox" AutomationProperties.AutomationId="CloudSearch" AutomationProperties.Name="{Binding [Mgr.SearchBoxName], Source={l:Lang}}" Width="180" Margin="8,0,0,0" Padding="8,6,8,6" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" />
                     <CheckBox x:Name="SearchRecursiveBox" AutomationProperties.AutomationId="CloudSearchRecursive" AutomationProperties.Name="{Binding [Mgr.SearchRecursiveName], Source={l:Lang}}" Content="{Binding [Mgr.IncludeSubfolders], Source={l:Lang}}" Margin="12,0,0,0" VerticalAlignment="Center" />
                     <Button AutomationProperties.AutomationId="CloudSearchRun" AutomationProperties.Name="{Binding [Mgr.SearchEndpointName], Source={l:Lang}}" Content="{Binding [Mgr.Search], Source={l:Lang}}" Click="Search_Click" Margin="12,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
                     <Button AutomationProperties.AutomationId="CloudSearchClear" AutomationProperties.Name="{Binding [Mgr.ClearSearchName], Source={l:Lang}}" Content="{Binding [Mgr.Clear], Source={l:Lang}}" Click="SearchClear_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
-                    <TextBlock Text="{Binding [Mgr.Sort], Source={l:Lang}}" VerticalAlignment="Center" Margin="20,0,0,0" />
+                </WrapPanel>
+                <!-- Second filter row: the sort choice and the favourites, which are questions about the folder on
+                     screen rather than the search scope. The toggle deliberately carries no static
+                     AutomationProperties.Name: its content changes with the state it reports (收藏此目录 / 取消收藏),
+                     and a static name would replace that state as the accessible name, exactly as it does for a
+                     live TextBlock. -->
+                <WrapPanel Grid.Row="4" Margin="0,0,0,8">
+                    <TextBlock Text="{Binding [Mgr.Sort], Source={l:Lang}}" VerticalAlignment="Center" />
                     <ComboBox x:Name="SortBox" AutomationProperties.AutomationId="CloudSortColumn" AutomationProperties.Name="{Binding [Mgr.SortByName], Source={l:Lang}}" Width="110" Margin="8,0,0,0" SelectionChanged="Sort_Changed" />
                     <Button x:Name="SortDirectionButton" AutomationProperties.AutomationId="CloudSortDirection" AutomationProperties.Name="{Binding [Mgr.ToggleSortDirectionName], Source={l:Lang}}" Content="{Binding [Mgr.Ascending], Source={l:Lang}}" Click="SortDirection_Click" Margin="8,0,0,0" Style="{StaticResource TertiaryButtonStyle}" />
                     <TextBlock Text="{Binding [Mgr.Favorites], Source={l:Lang}}" VerticalAlignment="Center" Margin="20,0,0,0" />
@@ -312,7 +380,7 @@
                     <Button x:Name="FavoriteToggleButton" AutomationProperties.AutomationId="CloudFavoriteToggle" Content="{Binding [Mgr.FavoriteThisDirectory], Source={l:Lang}}" Click="FavoriteToggle_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
                 </WrapPanel>
 
-                <ListView x:Name="FileList" Grid.Row="4" SelectionMode="Extended" SelectionChanged="FileList_SelectionChanged" AutomationProperties.Name="{Binding [Mgr.FileListName], Source={l:Lang}}" MouseDoubleClick="FileList_DoubleClick" ContextMenuOpening="FileList_ContextMenuOpening" PreviewMouseLeftButtonDown="FileList_PreviewMouseLeftButtonDown" PreviewMouseMove="FileList_PreviewMouseMove" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListView x:Name="FileList" Grid.Row="5" SelectionMode="Extended" SelectionChanged="FileList_SelectionChanged" AutomationProperties.Name="{Binding [Mgr.FileListName], Source={l:Lang}}" MouseDoubleClick="FileList_DoubleClick" ContextMenuOpening="FileList_ContextMenuOpening" PreviewMouseLeftButtonDown="FileList_PreviewMouseLeftButtonDown" PreviewMouseMove="FileList_PreviewMouseMove" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                     <ListView.ItemContainerStyle>
                         <!-- The row carries its own name, in both drawings. Measured against the real shell: a tile's
                              inner text never reaches the automation tree (the grid row has no children there at all),
@@ -333,12 +401,36 @@
                         <GridViewColumn AutomationProperties.AutomationId="Mgr.ColumnModified" Header="{Binding [Mgr.ColumnModified], Source={l:Lang}}" Width="150" DisplayMemberBinding="{Binding ModifiedDisplay}" />
                     </GridView></ListView.View>
                 </ListView>
-                <Border x:Name="DropHint" Grid.Row="4" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="{StaticResource RadiusMedium}" Background="{DynamicResource AccentBrush}" Opacity="0.94" Margin="2">
+                <Border x:Name="DropHint" Grid.Row="5" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="{StaticResource RadiusMedium}" Background="{DynamicResource AccentBrush}" Opacity="0.94" Margin="2">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock Text="{Binding [Mgr.DropToUpload], Source={l:Lang}}" Foreground="White" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                         <TextBlock x:Name="DropHintText" Foreground="White" FontSize="13" Margin="0,8,0,0" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" TextAlignment="Center" />
                     </StackPanel>
                 </Border>
+            </Grid>
+
+            <!-- No endpoint at all. This is a different state from "nothing selected": the left list is empty too,
+                 so the prompt has to offer the two ways in (new or import) instead of telling the user to pick a
+                 row that does not exist yet. -->
+            <Grid x:Name="BrowserNoEndpointsPane" Grid.Row="0" Visibility="Collapsed" Background="{DynamicResource AppCanvasBrush}"
+                  AutomationProperties.AutomationId="CloudBrowserNoEndpoints"
+                  AutomationProperties.Name="{Binding [Mgr.NoEndpointsTitle], Source={l:Lang}}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+                    <TextBlock Text="{Binding [Mgr.NoEndpointsTitle], Source={l:Lang}}"
+                               Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock Text="{Binding [Mgr.NoEndpointsDetail], Source={l:Lang}}"
+                               Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <Button x:Name="NoEndpointsNewButton" AutomationProperties.AutomationId="CloudNoEndpointsNew"
+                                AutomationProperties.Name="{Binding [Mgr.NoEndpointsNew], Source={l:Lang}}"
+                                Content="{Binding [Mgr.NoEndpointsNew], Source={l:Lang}}" Click="New_Click"
+                                Style="{StaticResource PrimaryButtonStyle}" />
+                        <Button x:Name="NoEndpointsImportButton" AutomationProperties.AutomationId="CloudNoEndpointsImport"
+                                AutomationProperties.Name="{Binding [Mgr.NoEndpointsImport], Source={l:Lang}}"
+                                Content="{Binding [Mgr.NoEndpointsImport], Source={l:Lang}}" Click="ImportEndpoints_Click"
+                                Margin="12,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
             </Grid>
 
             <!-- The browser with nothing to browse. The file pane and the endpoint list are two views of one
@@ -360,14 +452,12 @@
 
             <!-- The strip that outlives the selection. A transfer started from one endpoint keeps running while
                  the user looks at another — or at nothing at all — so the way into the transfer window and the
-                 progress it reports cannot be part of the browser that goes away with the selection. -->
+                 progress it reports cannot be part of the browser that goes away with the selection. The path
+                 line and the progress bar are idle by default: the path only describes a chosen endpoint, and the
+                 bar only appears while a transfer is running; the single status line stays as the quiet bottom row. -->
             <StackPanel Grid.Row="1" Margin="0,10,0,0">
-                <TextBlock x:Name="PathText" AutomationProperties.AutomationId="CloudCurrentPath" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" />
-                <WrapPanel Margin="0,6,0,0">
-                    <TextBlock Text="{Binding [Mgr.TransferRowLabel], Source={l:Lang}}" VerticalAlignment="Center" MinWidth="34" Style="{StaticResource CaptionTextStyle}" />
-                    <Button AutomationProperties.AutomationId="OpenCloudTransfers" AutomationProperties.Name="{Binding [Mgr.OpenTransfersName], Source={l:Lang}}" Content="{Binding [Mgr.ViewTransfers], Source={l:Lang}}" Click="OpenTransfers_Click" Style="{StaticResource SecondaryButtonStyle}" />
-                </WrapPanel>
-                <ProgressBar x:Name="TransferProgress" Minimum="0" Maximum="100" AutomationProperties.Name="{Binding [Mgr.TransferProgressName], Source={l:Lang}}" Margin="0,6,0,0" />
+                <TextBlock x:Name="PathText" AutomationProperties.AutomationId="CloudCurrentPath" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+                <ProgressBar x:Name="TransferProgress" Minimum="0" Maximum="100" AutomationProperties.Name="{Binding [Mgr.TransferProgressName], Source={l:Lang}}" Margin="0,6,0,0" Visibility="Collapsed" />
                 <TextBlock x:Name="StatusText" AutomationProperties.AutomationId="CloudFileStatus" Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,5,0,0" />
             </StackPanel>
         </Grid>

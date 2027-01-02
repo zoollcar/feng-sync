@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net.Http;
 using System.Runtime.CompilerServices;
 using FengSync.Core;
+using FengSync.Core.Mount;
 using FengSync.Core.Rclone.Diagnostics;
 using FengSync.Localization;
 
@@ -250,6 +251,40 @@ public sealed class CloudEndpointRow(CloudEndpointAccount account) : INotifyProp
             Raise(nameof(Detail));
             Raise(nameof(Health));
         }
+    }
+
+    private string? _mountPoint;
+    private bool _mountIsError;
+
+    /// <summary>Mount point of the live mount for this endpoint, or <see langword="null"/> when it is not mounted.</summary>
+    public string? MountPoint => _mountPoint;
+    /// <summary>Whether this endpoint currently has a live mount.</summary>
+    public bool IsMounted => _mountPoint is not null;
+    /// <summary>Whether the live mount is unhealthy and needs attention.</summary>
+    public bool MountIsError => _mountIsError;
+    /// <summary>The opposite of <see cref="IsMounted"/>, so the row can bind the "not mounted" line without an inverse converter.</summary>
+    public bool IsUnmounted => _mountPoint is null;
+    /// <summary>Label for the mount chip; empty when the endpoint is not mounted.</summary>
+    public string MountStatusText { get; private set; } = "";
+
+    /// <summary>
+    /// Adopts the live mount the window matched to this endpoint. Passing <see langword="null"/> means the
+    /// endpoint is not mounted; the mount record itself stays owned by the window.
+    /// </summary>
+    public void ApplyMount(MountInfo? mount)
+    {
+        _mountPoint = mount?.MountPoint;
+        _mountIsError = mount is not null && !mount.IsHealthy;
+        MountStatusText = mount is null
+            ? Tr.F("Mgr.MountStatusUnmounted")
+            : _mountIsError
+                ? Tr.Format("Mgr.MountStatusError", mount.MountPoint)
+                : Tr.Format("Mgr.MountStatusMounted", mount.MountPoint);
+        Raise(nameof(MountPoint));
+        Raise(nameof(IsMounted));
+        Raise(nameof(MountIsError));
+        Raise(nameof(IsUnmounted));
+        Raise(nameof(MountStatusText));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

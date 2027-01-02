@@ -2182,11 +2182,20 @@ Rclone：MIT License</value>
   <data name="Mgr.EndpointListName" xml:space="preserve">
     <value>云盘端点列表</value>
   </data>
+  <data name="Mgr.EndpointMoreAction" xml:space="preserve">
+    <value>打开该端点的更多操作菜单</value>
+  </data>
+  <data name="Mgr.EndpointMoreName" xml:space="preserve">
+    <value>更多操作</value>
+  </data>
   <data name="Mgr.EndpointRenamed" xml:space="preserve">
     <value>已将端点“{0}”重命名为“{1}”。</value>
   </data>
   <data name="Mgr.EndpointRenamedWithProfiles" xml:space="preserve">
     <value>已将端点“{0}”重命名为“{1}”，并更新了 {2} 个同步任务的路径。</value>
+  </data>
+  <data name="Mgr.EndpointSearchClear" xml:space="preserve">
+    <value>清除端点搜索条件</value>
   </data>
   <data name="Mgr.EndpointSortByName" xml:space="preserve">
     <value>云盘端点排序依据</value>
@@ -2370,6 +2379,15 @@ Rclone：MIT License</value>
   <data name="Mgr.MountScanFailed" xml:space="preserve">
     <value>扫描挂载失败：{0}</value>
   </data>
+  <data name="Mgr.MountStatusError" xml:space="preserve">
+    <value>挂载异常 · {0}</value>
+  </data>
+  <data name="Mgr.MountStatusMounted" xml:space="preserve">
+    <value>已挂载 · {0}</value>
+  </data>
+  <data name="Mgr.MountStatusUnmounted" xml:space="preserve">
+    <value>未挂载</value>
+  </data>
   <data name="Mgr.Mounting" xml:space="preserve">
     <value>正在挂载 {0} → {1}…</value>
   </data>
@@ -2402,6 +2420,18 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.NoEndpoints" xml:space="preserve">
     <value>尚无云端端点。点击“新建端点”创建一个。</value>
+  </data>
+  <data name="Mgr.NoEndpointsDetail" xml:space="preserve">
+    <value>新建一个端点，或从导出的配置文件导入，开始连接云端存储。</value>
+  </data>
+  <data name="Mgr.NoEndpointsImport" xml:space="preserve">
+    <value>导入配置</value>
+  </data>
+  <data name="Mgr.NoEndpointsNew" xml:space="preserve">
+    <value>新建端点</value>
+  </data>
+  <data name="Mgr.NoEndpointsTitle" xml:space="preserve">
+    <value>还没有云盘端点</value>
   </data>
   <data name="Mgr.NoEndpointsToCheck" xml:space="preserve">
     <value>没有可检查的端点。</value>
@@ -2486,9 +2516,6 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.PathWithPrefix" xml:space="preserve">
     <value>{0}:/{1}    （前缀 /{2}，由 rclone 强制，无法越界）</value>
-  </data>
-  <data name="Mgr.PickCloud" xml:space="preserve">
-    <value>请选择一个云盘</value>
   </data>
   <data name="Mgr.PickCloudDirectory" xml:space="preserve">
     <value>请先选择一个云盘的目录。</value>
@@ -2782,6 +2809,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Mgr.TransferRowLabel" xml:space="preserve">
     <value>传输</value>
+  </data>
+  <data name="Mgr.TransfersActiveCount" xml:space="preserve">
+    <value>正在传输 {0} 项</value>
   </data>
   <data name="Mgr.TrashEmpty" xml:space="preserve">
     <value>回收站是空的，没有可删除的项目。</value>
@@ -4332,6 +4362,9 @@ Rclone：MIT License</value>
   <data name="Settings.CleanupTemporary" xml:space="preserve">
     <value>清理过期本地临时文件</value>
   </data>
+  <data name="Settings.ClearCacheHint" xml:space="preserve">
+    <value>清空全局 VFS 缓存，下次访问时重新下载。</value>
+  </data>
   <data name="Settings.CloudConcurrency" xml:space="preserve">
     <value>同时传输数</value>
   </data>
@@ -4391,6 +4424,18 @@ Rclone：MIT License</value>
   </data>
   <data name="Settings.FailedMounts" xml:space="preserve">
     <value>失效挂载</value>
+  </data>
+  <data name="Settings.GroupBehaviour" xml:space="preserve">
+    <value>行为</value>
+  </data>
+  <data name="Settings.GroupDownloadConflict" xml:space="preserve">
+    <value>下载与冲突</value>
+  </data>
+  <data name="Settings.GroupMountCache" xml:space="preserve">
+    <value>挂载与缓存</value>
+  </data>
+  <data name="Settings.GroupTransfer" xml:space="preserve">
+    <value>传输</value>
   </data>
   <data name="Settings.HistoryForProfile" xml:space="preserve">
     <value>查看 Profile “{0}” 的运行历史。</value>
@@ -4481,8 +4526,14 @@ Rclone：MIT License</value>
   <data name="Settings.RateLimitHint" xml:space="preserve">
     <value>留空或填 0 表示不限速；支持 500K、2M 这类写法。限速是 rclone 的进程级设置——实测它不接受按端点分别限速（core/bwlimit 只收一个速率），所以这里设的值对云端浏览、上传、下载一视同仁，并且只在有传输进行时生效，传输结束就恢复不限速。</value>
   </data>
+  <data name="Settings.ReconnectMountsHint" xml:space="preserve">
+    <value>仅针对失败或不健康的挂载重新挂载。</value>
+  </data>
   <data name="Settings.ResetPage" xml:space="preserve">
     <value>恢复本页默认值</value>
+  </data>
+  <data name="Settings.RestoreMountsHint" xml:space="preserve">
+    <value>重启或重建已记录、但当前未挂载的项。</value>
   </data>
   <data name="Settings.ResumeMinimum" xml:space="preserve">
     <value>启用断点续传的最小文件大小</value>
@@ -4493,14 +4544,8 @@ Rclone：MIT License</value>
   <data name="Settings.SectionAppearance" xml:space="preserve">
     <value>界面</value>
   </data>
-  <data name="Settings.SectionBehaviour" xml:space="preserve">
-    <value>行为</value>
-  </data>
   <data name="Settings.SectionDefaults" xml:space="preserve">
     <value>默认值</value>
-  </data>
-  <data name="Settings.SectionDownload" xml:space="preserve">
-    <value>下载</value>
   </data>
   <data name="Settings.SectionGeneral" xml:space="preserve">
     <value>常规</value>
@@ -4508,20 +4553,8 @@ Rclone：MIT License</value>
   <data name="Settings.SectionMaintenance" xml:space="preserve">
     <value>维护</value>
   </data>
-  <data name="Settings.SectionMount" xml:space="preserve">
-    <value>挂载</value>
-  </data>
   <data name="Settings.SectionNotifications" xml:space="preserve">
     <value>通知与日志</value>
-  </data>
-  <data name="Settings.SectionProxy" xml:space="preserve">
-    <value>网络代理</value>
-  </data>
-  <data name="Settings.SectionRateAndWindow" xml:space="preserve">
-    <value>传输速率与时段</value>
-  </data>
-  <data name="Settings.SectionUpload" xml:space="preserve">
-    <value>上传</value>
   </data>
   <data name="Settings.SettingsFile" xml:space="preserve">
     <value>设置文件：{0}</value>

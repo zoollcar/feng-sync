@@ -189,7 +189,12 @@ public partial class RemoteEndpointManagerWindow : Window
         // A GridView header click is routed, not bubbled as a per-column event, so it is attached here.
         FileList.AddHandler(GridViewColumnHeader.ClickEvent, new RoutedEventHandler(ColumnHeader_Click));
         _transfers.PropertyChanged += Transfers_PropertyChanged;
-        Closed += (_, _) => _transfers.PropertyChanged -= Transfers_PropertyChanged;
+        _transfers.Tasks.CollectionChanged += Transfers_TasksChanged;
+        Closed += (_, _) =>
+        {
+            _transfers.PropertyChanged -= Transfers_PropertyChanged;
+            _transfers.Tasks.CollectionChanged -= Transfers_TasksChanged;
+        };
         Loaded += async (_, _) => await InitializeAsync();
     }
 
@@ -282,6 +287,17 @@ public partial class RemoteEndpointManagerWindow : Window
         _loaded.AddRange(rows);
         ApplyEndpointView(selectName, browse: false);
         _browsedEndpoint = Selected?.Name;
+    }
+
+    /// <summary>The shared transfer queue this window drives, so a test can drive progress visibility without an rclone.</summary>
+    internal CloudTransferQueue Transfers => _transfers;
+
+    /// <summary>Feeds the live mounts straight to the row chips, skipping the rclone mount scan a real window runs.</summary>
+    internal void ApplyMountsForTest(IEnumerable<MountInfo> mounts)
+    {
+        _mounts.Clear();
+        foreach (var mount in mounts) _mounts.Add(mount);
+        ApplyMountState();
     }
 
     private async Task InitializeAsync()
@@ -487,15 +503,31 @@ public partial class RemoteEndpointManagerWindow : Window
             var mounts = await _mountService.ScanAsync();
             _mounts.Clear();
             foreach (var mount in mounts) _mounts.Add(mount);
-            UpdateResidualMounts();
+            ApplyMountState();
             await RefreshMountPlanAsync(mounts);
         }
         catch (Exception ex)
         {
             _mounts.Clear();
-            UpdateResidualMounts();
+            ApplyMountState();
             StatusText.Text = Tr.Format("Mgr.MountScanFailed", RcloneUiError.Describe(ex, "mount-scan"));
         }
+    }
+
+    /// <summary>
+    /// Matches the live mounts to their endpoint rows and writes the mount chip onto each. The row keeps only the
+    /// display signals; the mount record and the unmount decision stay in this window. A mount that cannot be
+    /// matched to a known endpoint is listed in the residual panel instead.
+    /// </summary>
+    private void ApplyMountState()
+    {
+        foreach (var row in _loaded)
+        {
+            var mount = _mounts.FirstOrDefault(m =>
+                string.Equals(m.RemoteName, row.Account.Name, StringComparison.OrdinalIgnoreCase));
+            row.ApplyMount(mount);
+        }
+        UpdateResidualMounts();
     }
 
     /// <summary>
@@ -1043,6 +1075,23 @@ public partial class RemoteEndpointManagerWindow : Window
         row.Focus();
     }
 
+    /// <summary>
+    /// The row's "⋯" button opens the same menu as a right click. Selecting the row first mirrors the right-click
+    /// rule in <see cref="EndpointList_PreviewMouseRightButtonDown"/>: the menu must act on the row under the
+    /// pointer, not the one left selected earlier.
+    /// </summary>
+    private void RowMoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: CloudEndpointRow row }) return;
+        EndpointList.SelectedItem = row;
+        if (BuildEndpointMenu() is not { } menu) return;
+        menu.PlacementTarget = (Button)sender;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Empties the endpoint search box, going through the same text-changed filter as typing.</summary>
+    private void EndpointSearchClear_Click(object sender, RoutedEventArgs e) => EndpointSearchBox.Text = "";
+
     /// <summary>Builds the endpoint row menu. It depends on the selection, so it is rebuilt on each open.</summary>
     private void EndpointList_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
@@ -1284,17 +1333,26 @@ public partial class RemoteEndpointManagerWindow : Window
     /// </summary>
     private void UpdateBrowserEmptyState()
     {
-        var empty = Selected is null;
-        BrowserEmptyPane.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        BrowserPane.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        var zeroEndpoints = _loaded.Count == 0;
+        var nothingSelected = Selected is null;
+        // Two distinct blank states: with no endpoint at all the pane offers new/import; once endpoints exist,
+        // the blank pane only asks the user to pick one.
+        BrowserNoEndpointsPane.Visibility = zeroEndpoints ? Visibility.Visible : Visibility.Collapsed;
+        BrowserEmptyPane.Visibility = !zeroEndpoints && nothingSelected ? Visibility.Visible : Visibility.Collapsed;
+        BrowserPane.Visibility = nothingSelected ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePathVisibility();
     }
+
+    /// <summary>The path line describes a chosen endpoint, so it stays hidden until the browser has one.</summary>
+    private void UpdatePathVisibility() =>
+        PathText.Visibility = Selected is null ? Visibility.Collapsed : Visibility.Visible;
 
     private void ClearListing()
     {
         _listed.Clear();
         _entries.Clear();
         _listingIsSearchResult = false;
-        PathText.Text = Tr.F("Mgr.PickCloud");
+        PathText.Text = "";
         CloseAddressEditor();
         AddressBox.Text = "";
         Breadcrumbs.ItemsSource = null;
@@ -2880,10 +2938,27 @@ public partial class RemoteEndpointManagerWindow : Window
 
     private void Transfers_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(CloudTransferQueue.OverallPercentage)) return;
-        if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(() => TransferProgress.Value = _transfers.OverallPercentage); return; }
-        TransferProgress.Value = _transfers.OverallPercentage;
+        if (e.PropertyName is not (nameof(CloudTransferQueue.OverallPercentage)
+            or nameof(CloudTransferQueue.ActiveCount)
+            or nameof(CloudTransferQueue.HasActiveTransfers)
+            or nameof(CloudTransferQueue.OutstandingCount)
+            or nameof(CloudTransferQueue.HasOutstandingTasks))) return;
+        void Apply()
+        {
+            TransferProgress.Value = _transfers.OverallPercentage;
+            TransferProgress.Visibility = _transfers.HasOutstandingTasks ? Visibility.Visible : Visibility.Collapsed;
+            TransfersActiveCount.Text = _transfers.OutstandingCount > 0
+                ? Tr.Format("Mgr.TransfersActiveCount", _transfers.OutstandingCount)
+                : "";
+            TransfersActiveCount.Visibility = _transfers.OutstandingCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(Apply); return; }
+        Apply();
     }
+
+    /// <summary>A task enqueued or finished changes the outstanding set; refresh the idle-only strip the same way a property change does.</summary>
+    private void Transfers_TasksChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) =>
+        Transfers_PropertyChanged(_transfers, new PropertyChangedEventArgs(nameof(CloudTransferQueue.OutstandingCount)));
 
     /// <summary>Reports a failure on the status line and, for an action the user asked for, in a dialog.</summary>
     private void ReportFailure(string title, Exception exception, string operation)
