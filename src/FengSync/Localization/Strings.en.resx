@@ -782,6 +782,9 @@ Save anyway?</value>
   <data name="Lan.Accept" xml:space="preserve">
     <value>Accept</value>
   </data>
+  <data name="Lan.AddFiles" xml:space="preserve">
+    <value>Add files</value>
+  </data>
   <data name="Lan.Addresses" xml:space="preserve">
     <value>This computer's addresses</value>
   </data>
@@ -815,6 +818,9 @@ Save anyway?</value>
   <data name="Lan.ChatHeld" xml:space="preserve">
     <value>Held here: {0}</value>
   </data>
+  <data name="Lan.ChatInputPlaceholder" xml:space="preserve">
+    <value>Type a message; Enter sends, Shift+Enter adds a line</value>
+  </data>
   <data name="Lan.CheckPeer" xml:space="preserve">
     <value>Is it there?</value>
   </data>
@@ -842,6 +848,12 @@ Save anyway?</value>
   <data name="Lan.CopyCodeFailed" xml:space="preserve">
     <value>Could not copy to the clipboard:</value>
   </data>
+  <data name="Lan.CopyPairUrl" xml:space="preserve">
+    <value>Copy web address</value>
+  </data>
+  <data name="Lan.CopyStatus" xml:space="preserve">
+    <value>Copy status</value>
+  </data>
   <data name="Lan.Decline" xml:space="preserve">
     <value>Decline</value>
   </data>
@@ -859,6 +871,21 @@ Save anyway?</value>
   </data>
   <data name="Lan.DiscoveryUnavailable" xml:space="preserve">
     <value>LAN discovery did not start; you can still type an address</value>
+  </data>
+  <data name="Lan.EmptyDragHint" xml:space="preserve">
+    <value>You can drag files or folders straight into this window</value>
+  </data>
+  <data name="Lan.EmptyStep1" xml:space="preserve">
+    <value>Scan the QR code, or open the pairing web address</value>
+  </data>
+  <data name="Lan.EmptyStep2" xml:space="preserve">
+    <value>Enter the six-character code from the other device to pair</value>
+  </data>
+  <data name="Lan.EmptyStep3" xml:space="preserve">
+    <value>Send a message, or drag files into this window</value>
+  </data>
+  <data name="Lan.EmptyTitle" xml:space="preserve">
+    <value>Bring the other device into this room</value>
   </data>
   <data name="Lan.EtaHours" xml:space="preserve">
     <value>{0}h {1}m</value>
@@ -980,9 +1007,6 @@ Save anyway?</value>
   <data name="Lan.ManageTrusted" xml:space="preserve">
     <value>Manage trusted devices…</value>
   </data>
-  <data name="Lan.ManualPeer" xml:space="preserve">
-    <value>Manual address</value>
-  </data>
   <data name="Lan.ManualPeerHint" xml:space="preserve">
     <value>Format: ip:port. Some networks (AP isolation) block both discovery and the connection, so this box is the only way through.</value>
   </data>
@@ -1003,6 +1027,9 @@ Save anyway?</value>
   </data>
   <data name="Lan.MyDevice" xml:space="preserve">
     <value>This computer</value>
+  </data>
+  <data name="Lan.NetworkSettings" xml:space="preserve">
+    <value>Network settings</value>
   </data>
   <data name="Lan.NoDirectory" xml:space="preserve">
     <value>The receive folder does not exist, so nothing is listening</value>
@@ -1028,6 +1055,9 @@ Save anyway?</value>
   <data name="Lan.OfferFolder" xml:space="preserve">
     <value>Folder {0}</value>
   </data>
+  <data name="Lan.PairHelpTitle" xml:space="preserve">
+    <value>Can't pair?</value>
+  </data>
   <data name="Lan.PairPeer" xml:space="preserve">
     <value>Pair with their code</value>
   </data>
@@ -1036,6 +1066,9 @@ Save anyway?</value>
   </data>
   <data name="Lan.PairUrl" xml:space="preserve">
     <value>Web address</value>
+  </data>
+  <data name="Lan.PairUrlCopied" xml:space="preserve">
+    <value>Web address copied</value>
   </data>
   <data name="Lan.Pairing" xml:space="preserve">
     <value>Pairing</value>
@@ -1046,8 +1079,17 @@ Save anyway?</value>
   <data name="Lan.PeerAddressInvalid" xml:space="preserve">
     <value>Please write the address as ip:port</value>
   </data>
+  <data name="Lan.PeerAddressLabel" xml:space="preserve">
+    <value>Other device address (ip:port)</value>
+  </data>
   <data name="Lan.PeerAnswers" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Lan.PeerCodeHint" xml:space="preserve">
+    <value>Enter the six-character code shown on the other device.</value>
+  </data>
+  <data name="Lan.PeerCodeLabel" xml:space="preserve">
+    <value>Other device pairing code (6 digits)</value>
   </data>
   <data name="Lan.PeerListFailed" xml:space="preserve">
     <value>The trusted device list could not be read</value>
@@ -1175,9 +1217,6 @@ Save anyway?</value>
   <data name="Lan.RenamedSelf" xml:space="preserve">
     <value>This computer is now called {0}</value>
   </data>
-  <data name="Lan.RoomEmpty" xml:space="preserve">
-    <value>Nothing has been said yet. Let a phone scan the code above, or use the buttons below to put a file in the room.</value>
-  </data>
   <data name="Lan.RoomMembersEmpty" xml:space="preserve">
     <value>No other device is in the room yet</value>
   </data>
@@ -1234,6 +1273,9 @@ Save anyway?</value>
   </data>
   <data name="Lan.State.Failed" xml:space="preserve">
     <value>Failed</value>
+  </data>
+  <data name="Lan.StatusCopied" xml:space="preserve">
+    <value>Status copied</value>
   </data>
   <data name="Lan.Title" xml:space="preserve">
     <value>LAN quick transfer</value>

@@ -85,7 +85,6 @@ Lan.InviteAsking	{0} 想让你进群，在左边点同意或拒绝	{0} wants you
 Lan.InviteRefused	已拒绝 {0} 的邀请	Turned down {0}'s invitation
 Lan.InviteAnswerFailed	没能接受 {0} 的邀请：{1}	Could not accept {0}'s invitation: {1}
 Lan.LeftRoom	{0} 离开了这个群	{0} left this room
-Lan.RoomEmpty	还没有人说话。让手机扫上面的码进来，或者用下面的按钮往房间里放一个文件。	Nothing has been said yet. Let a phone scan the code above, or use the buttons below to put a file in the room.
 Lan.SendFiles	发文件…	Send files…
 Lan.SendFolder	发文件夹…	Send a folder…
 Lan.Send	发送	Send
@@ -99,7 +98,6 @@ Lan.ChatFolder	文件夹	Folder
 Lan.ChatHeld	已在本机：{0}	Held here: {0}
 Lan.RoomReceived	已收到 {0}（{1}）	Received {0} ({1})
 Lan.RoomRefused	{0} 没能收到：{1}	{0} could not be fetched: {1}
-Lan.ManualPeer	手动地址	Manual address
 Lan.ManualPeerHint	写成 ip:端口。有些网络（AP 隔离）拦得住发现也拦得住连接，这一栏是唯一的兜底。	Format: ip:port. Some networks (AP isolation) block both discovery and the connection, so this box is the only way through.
 Lan.CheckPeer	先看它在不在	Is it there?
 Lan.PairPeer	用对方的码配对	Pair with their code
@@ -166,3 +164,21 @@ Lan.Refuse.BadRequest	请求本身不完整	The request itself was unusable
 Lan.Refuse.MessageTooLong	这句话太长了，发短一点	This sentence is too long; say it in fewer characters
 Lan.Refuse.InviteExpired	这个邀请已经过期了	That invitation has expired
 Lan.Refuse.InviteConflict	对方手上的邀请太多了，稍后再试	The other machine is holding too many invitations; try again shortly
+
+# ---- 顶栏折叠区、配对折叠区、空房间引导、输入区与状态反馈 ----
+Lan.NetworkSettings	网络设置	Network settings
+Lan.PairHelpTitle	配对遇到问题？	Can't pair?
+Lan.PeerAddressLabel	对方地址（ip:端口）	Other device address (ip:port)
+Lan.PeerCodeLabel	对方配对码（6 位）	Other device pairing code (6 digits)
+Lan.PeerCodeHint	输入对方界面上显示的六位配对码。	Enter the six-character code shown on the other device.
+Lan.EmptyTitle	把另一台电脑接进房间	Bring the other device into this room
+Lan.EmptyStep1	扫二维码，或打开配对网址	Scan the QR code, or open the pairing web address
+Lan.EmptyStep2	输入对方给出的六位配对码完成配对	Enter the six-character code from the other device to pair
+Lan.EmptyStep3	发送文字，或把文件拖到这个窗口	Send a message, or drag files into this window
+Lan.EmptyDragHint	可以直接把文件或文件夹拖到窗口里	You can drag files or folders straight into this window
+Lan.AddFiles	添加文件	Add files
+Lan.ChatInputPlaceholder	输入消息，Enter 发送，Shift+Enter 换行	Type a message; Enter sends, Shift+Enter adds a line
+Lan.CopyStatus	复制状态	Copy status
+Lan.StatusCopied	状态已复制	Status copied
+Lan.CopyPairUrl	复制网址	Copy web address
+Lan.PairUrlCopied	网址已复制	Web address copied

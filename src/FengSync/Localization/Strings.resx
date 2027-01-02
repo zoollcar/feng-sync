@@ -782,6 +782,9 @@ Rclone：MIT License</value>
   <data name="Lan.Accept" xml:space="preserve">
     <value>同意</value>
   </data>
+  <data name="Lan.AddFiles" xml:space="preserve">
+    <value>添加文件</value>
+  </data>
   <data name="Lan.Addresses" xml:space="preserve">
     <value>本机地址</value>
   </data>
@@ -815,6 +818,9 @@ Rclone：MIT License</value>
   <data name="Lan.ChatHeld" xml:space="preserve">
     <value>已在本机：{0}</value>
   </data>
+  <data name="Lan.ChatInputPlaceholder" xml:space="preserve">
+    <value>输入消息，Enter 发送，Shift+Enter 换行</value>
+  </data>
   <data name="Lan.CheckPeer" xml:space="preserve">
     <value>先看它在不在</value>
   </data>
@@ -842,6 +848,12 @@ Rclone：MIT License</value>
   <data name="Lan.CopyCodeFailed" xml:space="preserve">
     <value>没能复制到剪贴板：</value>
   </data>
+  <data name="Lan.CopyPairUrl" xml:space="preserve">
+    <value>复制网址</value>
+  </data>
+  <data name="Lan.CopyStatus" xml:space="preserve">
+    <value>复制状态</value>
+  </data>
   <data name="Lan.Decline" xml:space="preserve">
     <value>拒绝</value>
   </data>
@@ -859,6 +871,21 @@ Rclone：MIT License</value>
   </data>
   <data name="Lan.DiscoveryUnavailable" xml:space="preserve">
     <value>局域网发现没能起来，仍可手动填地址</value>
+  </data>
+  <data name="Lan.EmptyDragHint" xml:space="preserve">
+    <value>可以直接把文件或文件夹拖到窗口里</value>
+  </data>
+  <data name="Lan.EmptyStep1" xml:space="preserve">
+    <value>扫二维码，或打开配对网址</value>
+  </data>
+  <data name="Lan.EmptyStep2" xml:space="preserve">
+    <value>输入对方给出的六位配对码完成配对</value>
+  </data>
+  <data name="Lan.EmptyStep3" xml:space="preserve">
+    <value>发送文字，或把文件拖到这个窗口</value>
+  </data>
+  <data name="Lan.EmptyTitle" xml:space="preserve">
+    <value>把另一台电脑接进房间</value>
   </data>
   <data name="Lan.EtaHours" xml:space="preserve">
     <value>{0} 小时 {1} 分</value>
@@ -980,9 +1007,6 @@ Rclone：MIT License</value>
   <data name="Lan.ManageTrusted" xml:space="preserve">
     <value>管理信任记录…</value>
   </data>
-  <data name="Lan.ManualPeer" xml:space="preserve">
-    <value>手动地址</value>
-  </data>
   <data name="Lan.ManualPeerHint" xml:space="preserve">
     <value>写成 ip:端口。有些网络（AP 隔离）拦得住发现也拦得住连接，这一栏是唯一的兜底。</value>
   </data>
@@ -1003,6 +1027,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Lan.MyDevice" xml:space="preserve">
     <value>这台电脑</value>
+  </data>
+  <data name="Lan.NetworkSettings" xml:space="preserve">
+    <value>网络设置</value>
   </data>
   <data name="Lan.NoDirectory" xml:space="preserve">
     <value>接收目录不存在，监听没有启动</value>
@@ -1028,6 +1055,9 @@ Rclone：MIT License</value>
   <data name="Lan.OfferFolder" xml:space="preserve">
     <value>文件夹 {0}</value>
   </data>
+  <data name="Lan.PairHelpTitle" xml:space="preserve">
+    <value>配对遇到问题？</value>
+  </data>
   <data name="Lan.PairPeer" xml:space="preserve">
     <value>用对方的码配对</value>
   </data>
@@ -1036,6 +1066,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Lan.PairUrl" xml:space="preserve">
     <value>网址</value>
+  </data>
+  <data name="Lan.PairUrlCopied" xml:space="preserve">
+    <value>网址已复制</value>
   </data>
   <data name="Lan.Pairing" xml:space="preserve">
     <value>配对</value>
@@ -1046,8 +1079,17 @@ Rclone：MIT License</value>
   <data name="Lan.PeerAddressInvalid" xml:space="preserve">
     <value>地址要写成 ip:端口</value>
   </data>
+  <data name="Lan.PeerAddressLabel" xml:space="preserve">
+    <value>对方地址（ip:端口）</value>
+  </data>
   <data name="Lan.PeerAnswers" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="Lan.PeerCodeHint" xml:space="preserve">
+    <value>输入对方界面上显示的六位配对码。</value>
+  </data>
+  <data name="Lan.PeerCodeLabel" xml:space="preserve">
+    <value>对方配对码（6 位）</value>
   </data>
   <data name="Lan.PeerListFailed" xml:space="preserve">
     <value>受信设备列表没读到</value>
@@ -1175,9 +1217,6 @@ Rclone：MIT License</value>
   <data name="Lan.RenamedSelf" xml:space="preserve">
     <value>这台电脑现在叫 {0}</value>
   </data>
-  <data name="Lan.RoomEmpty" xml:space="preserve">
-    <value>还没有人说话。让手机扫上面的码进来，或者用下面的按钮往房间里放一个文件。</value>
-  </data>
   <data name="Lan.RoomMembersEmpty" xml:space="preserve">
     <value>还没有别的设备在群里</value>
   </data>
@@ -1234,6 +1273,9 @@ Rclone：MIT License</value>
   </data>
   <data name="Lan.State.Failed" xml:space="preserve">
     <value>失败</value>
+  </data>
+  <data name="Lan.StatusCopied" xml:space="preserve">
+    <value>状态已复制</value>
   </data>
   <data name="Lan.Title" xml:space="preserve">
     <value>局域网快传</value>
