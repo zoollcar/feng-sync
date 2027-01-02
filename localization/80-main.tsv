@@ -143,7 +143,6 @@ Main.NoRunnableProfile	没有可运行的 Profile。	There is no profile that ca
 Main.OperationBlocked	此操作已阻断{0}{1}{2}{3}	This operation is blocked{0}{1}{2}{3}
 Main.OverwriteChanged	已修改 {0} 项；{1}	Changed {0} items; {1}
 Main.OverwriteSet	已将 {0} 项设置为{1}{2}。	Set {0} items to {1}{2}.
-Main.PickEndpointsBelow	请在下方选择两个端点后点击比较	Choose two endpoints below and click compare
 Main.PickEndpointsToCompareFull	选择左右端点后即可比较。	Choose the left and right endpoints and compare.
 Main.PickEndpointsToComparePeriod	选择左右端点后点击“比较”。	Choose the left and right endpoints and click “Compare”.
 Main.PreparingComparison	正在准备比较：{0} ↔ {1}	Preparing the comparison: {0} ↔ {1}

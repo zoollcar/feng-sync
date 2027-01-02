@@ -1646,9 +1646,6 @@ Started: {1:yyyy-MM-dd HH:mm:ss}
   <data name="Main.OverwriteSet" xml:space="preserve">
     <value>Set {0} items to {1}{2}.</value>
   </data>
-  <data name="Main.PickEndpointsBelow" xml:space="preserve">
-    <value>Choose two endpoints below and click compare</value>
-  </data>
   <data name="Main.PickEndpointsToCompareFull" xml:space="preserve">
     <value>Choose the left and right endpoints and compare.</value>
   </data>

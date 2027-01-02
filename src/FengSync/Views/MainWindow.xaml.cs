@@ -800,19 +800,13 @@ public partial class MainWindow : Window
         var profile = ProfileList.SelectedItem as SyncProfile;
         CurrentProfileTitle.Text = profile is null ? Tr.F("Main.NoProfileSelected") : profile.Name;
         if (ProfileContextStatus != null) ProfileContextStatus.Text = profile is null ? Tr.F("Main.ProfileWorkspace") : Tr.Format("Main.Loaded", profile.Name);
-        // The central empty-state guide already walks the user through picking endpoints; the header
-        // subtitle stays silent when no profile is picked instead of repeating that same sentence.
+        // The central empty-state guide already walks the user through picking endpoints, so the header
+        // subtitle stays silent while neither endpoint is chosen instead of repeating that same instruction.
         if (LastRunStatus is null) return;
-        if (profile is null)
-        {
-            LastRunStatus.Text = "";
-            return;
-        }
-        // Show a relative description under the title — defaults to a friendly hint.
-        LastRunStatus.Text = profile.LastRunUtc is not null
-            ? Tr.Format("Main.LastRun", profile.LastRunUtc.Value.ToLocalTime())
-            : string.IsNullOrEmpty(profile.LeftPath) && string.IsNullOrEmpty(profile.RightPath)
-                ? Tr.F("Main.PickEndpointsBelow")
+        LastRunStatus.Text = profile is null || string.IsNullOrEmpty(profile.LeftPath) && string.IsNullOrEmpty(profile.RightPath) && profile.LastRunUtc is null
+            ? ""
+            : profile.LastRunUtc is not null
+                ? Tr.Format("Main.LastRun", profile.LastRunUtc.Value.ToLocalTime())
                 : Tr.F("Main.TwoWayReadyTitle");
     }
     private void ApplyProfile(SyncProfile profile)

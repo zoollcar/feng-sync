@@ -1646,9 +1646,6 @@ Rclone：MIT License</value>
   <data name="Main.OverwriteSet" xml:space="preserve">
     <value>已将 {0} 项设置为{1}{2}。</value>
   </data>
-  <data name="Main.PickEndpointsBelow" xml:space="preserve">
-    <value>请在下方选择两个端点后点击比较</value>
-  </data>
   <data name="Main.PickEndpointsToCompareFull" xml:space="preserve">
     <value>选择左右端点后即可比较。</value>
   </data>

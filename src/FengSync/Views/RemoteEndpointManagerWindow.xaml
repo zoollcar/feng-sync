@@ -141,7 +141,17 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding [Mgr.WindowTitle], Source={l:Lang}}" Style="{StaticResource DisplayTitleTextStyle}" VerticalAlignment="Center" />
-                <Button Grid.Column="1" x:Name="SettingsButton" AutomationProperties.AutomationId="CloudManagerSettings" AutomationProperties.Name="{Binding [Mgr.SettingsName], Source={l:Lang}}" Content="{Binding [Mgr.Settings], Source={l:Lang}}" Click="Settings_Click" Style="{StaticResource TertiaryButtonStyle}" />
+                <!-- 传输入口固定在窗口顶栏（云盘管理 + 设置旁边），不随右侧浏览器/端点选择状态消失：
+                     零端点或未选中端点时也能打开独立传输窗口。活动任务计数徽标仅在有排队传输时出现。 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="OpenTransfersButton" AutomationProperties.AutomationId="OpenCloudTransfers" AutomationProperties.Name="{Binding [Mgr.OpenTransfersName], Source={l:Lang}}" ToolTip="{Binding [Mgr.ViewTransfers], Source={l:Lang}}" Click="OpenTransfers_Click" Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <fluent:FluentIcon Icon="ArrowSync" Width="16" Height="16" FontSize="16" Style="{StaticResource LibraryIconStyle}" />
+                            <TextBlock x:Name="TransfersActiveCount" AutomationProperties.AutomationId="CloudTransfersActiveCount" Style="{StaticResource CaptionTextStyle}" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsButton" AutomationProperties.AutomationId="CloudManagerSettings" AutomationProperties.Name="{Binding [Mgr.SettingsName], Source={l:Lang}}" Content="{Binding [Mgr.Settings], Source={l:Lang}}" Click="Settings_Click" Style="{StaticResource TertiaryButtonStyle}" />
+                </StackPanel>
             </Grid>
             <Grid Grid.Row="1" Margin="8,12,8,8">
                 <Grid.RowDefinitions>
@@ -346,14 +356,6 @@
                     <Button x:Name="DownloadButton" AutomationProperties.AutomationId="CloudDownload" AutomationProperties.Name="{Binding [Mgr.DownloadName], Source={l:Lang}}" Content="{Binding [Mgr.Download], Source={l:Lang}}" Click="DownloadSelected_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
                     <Button AutomationProperties.Name="{Binding [Mgr.UploadFilesName], Source={l:Lang}}" Content="{Binding [Mgr.UploadFiles], Source={l:Lang}}" Click="UploadFiles_Click" Margin="20,0,0,0" Style="{StaticResource PrimaryButtonStyle}" />
                     <Button AutomationProperties.Name="{Binding [Mgr.UploadFolderName], Source={l:Lang}}" Content="{Binding [Mgr.UploadFolder], Source={l:Lang}}" Click="UploadFolder_Click" Margin="8,0,0,0" Style="{StaticResource SecondaryButtonStyle}" />
-                    <!-- The entry to the shared transfer window lives on the action row, not the idle bottom strip.
-                         The count badge appears only while transfers are active; an idle queue shows the icon alone. -->
-                    <Button x:Name="OpenTransfersButton" AutomationProperties.AutomationId="OpenCloudTransfers" AutomationProperties.Name="{Binding [Mgr.OpenTransfersName], Source={l:Lang}}" ToolTip="{Binding [Mgr.ViewTransfers], Source={l:Lang}}" Click="OpenTransfers_Click" Style="{StaticResource IconButtonStyle}" Margin="20,0,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <fluent:FluentIcon Icon="ArrowSync" Width="16" Height="16" FontSize="16" Style="{StaticResource LibraryIconStyle}" />
-                            <TextBlock x:Name="TransfersActiveCount" AutomationProperties.AutomationId="CloudTransfersActiveCount" Style="{StaticResource CaptionTextStyle}" Margin="4,0,0,0" Visibility="Collapsed" />
-                        </StackPanel>
-                    </Button>
                 </WrapPanel>
 
                 <!-- First filter row: the file name search and its scope. Kept off the sort and favourite controls

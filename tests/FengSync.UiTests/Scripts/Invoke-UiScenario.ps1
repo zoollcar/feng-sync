@@ -1719,8 +1719,11 @@ try {
       $mainProcess = $script:process
       $driverLaunch = Start-FengDriver
       $manager = $driverLaunch[1]
-      # The manager reports aggregate transfer progress, so its bar must exist before anything is queued.
-      if (-not (Find-Name $manager '文件传输进度' 10)) { throw 'The cloud manager did not expose its transfer progress bar.' }
+      # 空闲时收起底部路径与进度条：没有任何排队传输时，聚合进度条不应出现（避免空进度条占据底部空间）；
+      # 传输入口仍留在传输入口行，可直接打开独立传输窗口。
+      $idleProgress = $null
+      try { $idleProgress = Find-Name $manager '文件传输进度' 2 } catch { }
+      if ($idleProgress) { throw 'The cloud manager showed its transfer progress bar with nothing queued.' }
       Capture-Element $manager 'cloud-manager-empty.png' 'cloud-manager' 'cloud manager before any endpoint exists'
       Click (Find-Id $manager 'OpenCloudTransfers')
       $transfers = Find-WindowById 'CloudTransferWindow' 30
