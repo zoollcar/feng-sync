@@ -41,12 +41,21 @@
         </Style>
     </Window.Resources>
     <DockPanel>
-        <!-- 底部状态行：整个窗口只有一句话的空间来报告启动失败、端口被占、防火墙被取消这类事实。 -->
+        <!-- 底部状态行：整个窗口只有一句话的空间来报告启动失败、端口被占、防火墙被取消这类事实。
+             图标和颜色按 info/success/warning/error 区分，复制按钮把这句话原样放进剪贴板。 -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                 Padding="16,8">
             <DockPanel LastChildFill="True">
-                <fluent:FluentIcon DockPanel.Dock="Left" Icon="Info" Width="16" Height="16" FontSize="16"
+                <Button DockPanel.Dock="Right" x:Name="CopyStatusButton"
+                        AutomationProperties.AutomationId="LanCopyStatusButton"
+                        AutomationProperties.Name="{Binding [Lan.CopyStatus], Source={l:Lang}}"
+                        ToolTip="{Binding [Lan.CopyStatus], Source={l:Lang}}"
+                        Click="CopyStatus_Click" Style="{StaticResource IconButtonStyle}">
+                    <fluent:FluentIcon Icon="Copy" Width="16" Height="16" FontSize="16"
+                                        Style="{StaticResource LibraryIconStyle}"/>
+                </Button>
+                <fluent:FluentIcon DockPanel.Dock="Left" x:Name="StatusIcon" Icon="Info" Width="16" Height="16" FontSize="16"
                                    Margin="0,0,8,0" Foreground="{DynamicResource TextSecondaryBrush}"
                                    Style="{StaticResource LibraryIconStyle}"/>
                 <TextBlock x:Name="StatusText" AutomationProperties.AutomationId="LanStatusText"
@@ -56,48 +65,49 @@
         </Border>
 
         <!-- ================= 顶部：这台电脑叫什么，以及收到东西时怎么办 =================
-             改名、自动接收、接收目录、端口和防火墙都放在这一条里：它们都是关于这台机器现在的做法，
-             而不是关于房间里某一句话。房间里的内容往下走。 -->
+             主行只放这台机器的身份、自动接收和接收目录；端口这类网络细节收进下面的折叠区，
+             防火墙状态贴近右侧二维码区，扫码失败时不用回到顶栏找原因。 -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1" Padding="14,10">
-            <WrapPanel>
-                <TextBlock Text="{Binding [Lan.MyDevice], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
-                           VerticalAlignment="Center"/>
-                <TextBox x:Name="DeviceNameBox" AutomationProperties.AutomationId="LanDeviceNameBox"
-                         Width="168" Margin="6,0,0,0" VerticalContentAlignment="Center"
-                         MaxLength="32"/>
-                <Button x:Name="SaveDeviceNameButton" AutomationProperties.AutomationId="LanSaveDeviceNameButton"
-                        Content="{Binding [Lan.SaveName], Source={l:Lang}}" Click="SaveDeviceName_Click"
-                        Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="{Binding [Lan.MyDevice], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
+                               VerticalAlignment="Center"/>
+                    <TextBox x:Name="DeviceNameBox" AutomationProperties.AutomationId="LanDeviceNameBox"
+                             Width="168" Margin="6,0,0,0" VerticalContentAlignment="Center"
+                             MaxLength="32"/>
+                    <Button x:Name="SaveDeviceNameButton" AutomationProperties.AutomationId="LanSaveDeviceNameButton"
+                            Content="{Binding [Lan.SaveName], Source={l:Lang}}" Click="SaveDeviceName_Click"
+                            Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
 
-                <CheckBox x:Name="AutoReceiveBox" AutomationProperties.AutomationId="LanAutoReceiveBox"
-                          Content="{Binding [Lan.AutoReceive], Source={l:Lang}}" Margin="18,0,0,0"
-                          VerticalAlignment="Center" Checked="AutoReceive_Changed" Unchecked="AutoReceive_Changed"/>
+                    <CheckBox x:Name="AutoReceiveBox" AutomationProperties.AutomationId="LanAutoReceiveBox"
+                              Content="{Binding [Lan.AutoReceive], Source={l:Lang}}" Margin="18,0,0,0"
+                              VerticalAlignment="Center" Checked="AutoReceive_Changed" Unchecked="AutoReceive_Changed"/>
 
-                <TextBlock Text="{Binding [Lan.ReceiveDirectory], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
-                           Margin="18,0,0,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="ReceiveDirectoryText" AutomationProperties.AutomationId="LanReceiveDirectory"
-                           Style="{StaticResource CaptionTextStyle}" Margin="6,0,0,0" VerticalAlignment="Center"
-                           MaxWidth="260" TextTrimming="CharacterEllipsis"/>
-                <Button x:Name="PickDirectoryButton" AutomationProperties.AutomationId="LanPickDirectoryButton"
-                        Content="{Binding [Lan.ChooseDirectory], Source={l:Lang}}" Click="PickDirectory_Click"
-                        Style="{StaticResource TertiaryButtonStyle}" Margin="6,0,0,0"/>
+                    <TextBlock Text="{Binding [Lan.ReceiveDirectory], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
+                               Margin="18,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ReceiveDirectoryText" AutomationProperties.AutomationId="LanReceiveDirectory"
+                               Style="{StaticResource CaptionTextStyle}" Margin="6,0,0,0" VerticalAlignment="Center"
+                               MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+                    <Button x:Name="PickDirectoryButton" AutomationProperties.AutomationId="LanPickDirectoryButton"
+                            Content="{Binding [Lan.ChooseDirectory], Source={l:Lang}}" Click="PickDirectory_Click"
+                            Style="{StaticResource TertiaryButtonStyle}" Margin="6,0,0,0"/>
+                </WrapPanel>
 
-                <TextBlock Text="{Binding [Lan.Port], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
-                           Margin="18,0,0,0" VerticalAlignment="Center"/>
-                <TextBox x:Name="PortBox" AutomationProperties.AutomationId="LanPortBox" Width="64"
-                         Margin="6,0,0,0" VerticalContentAlignment="Center"/>
-                <Button x:Name="ApplyPortButton" AutomationProperties.AutomationId="LanApplyPortButton"
-                        Content="{Binding [Lan.ApplyPort], Source={l:Lang}}" Click="ApplyPort_Click"
-                        Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
-
-                <Button x:Name="FirewallButton" AutomationProperties.AutomationId="LanFirewallButton"
-                        Content="{Binding [Lan.FirewallAdd], Source={l:Lang}}" Click="Firewall_Click"
-                        Style="{StaticResource SecondaryButtonStyle}" Margin="18,0,0,0"/>
-                <TextBlock x:Name="FirewallStatusText" AutomationProperties.AutomationId="LanFirewallStatus"
-                           Style="{StaticResource CaptionTextStyle}" Margin="6,0,0,0" VerticalAlignment="Center"
-                           MaxWidth="220" TextTrimming="CharacterEllipsis"/>
-            </WrapPanel>
+                <Expander x:Name="NetworkSettingsExpander" AutomationProperties.AutomationId="LanNetworkSettings"
+                          Header="{Binding [Lan.NetworkSettings], Source={l:Lang}}" Margin="0,6,0,0"
+                          IsExpanded="False">
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Text="{Binding [Lan.Port], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
+                                   VerticalAlignment="Center"/>
+                        <TextBox x:Name="PortBox" AutomationProperties.AutomationId="LanPortBox" Width="64"
+                                 Margin="6,0,0,0" VerticalContentAlignment="Center"/>
+                        <Button x:Name="ApplyPortButton" AutomationProperties.AutomationId="LanApplyPortButton"
+                                Content="{Binding [Lan.ApplyPort], Source={l:Lang}}" Click="ApplyPort_Click"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
+                    </WrapPanel>
+                </Expander>
+            </StackPanel>
         </Border>
 
         <Grid Margin="14,12">
@@ -329,26 +339,50 @@
                         </ListView>
                     </Border>
 
-                    <!-- 输入区。回车发送、Shift+回车换行：聊天框里的人默认按回车。 -->
+                    <!-- 输入区。回车发送、Shift+回车换行：聊天框里的人默认按回车。
+                         发文件和发文件夹合并到“添加文件”下拉里，给主按钮“发送”留出宽度。 -->
                     <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                             Padding="12,10">
                         <DockPanel LastChildFill="True">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                                 <Button x:Name="AddFilesButton" AutomationProperties.AutomationId="LanAddFilesButton"
-                                        Content="{Binding [Lan.SendFiles], Source={l:Lang}}" Click="AddFiles_Click"
-                                        Style="{StaticResource SecondaryButtonStyle}"/>
-                                <Button x:Name="AddFolderButton" AutomationProperties.AutomationId="LanAddFolderButton"
-                                        Content="{Binding [Lan.SendFolder], Source={l:Lang}}" Click="AddFolder_Click"
-                                        Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
+                                        AutomationProperties.Name="{Binding [Lan.AddFiles], Source={l:Lang}}"
+                                        Click="AddFilesButton_Click"
+                                        Style="{StaticResource SecondaryButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <fluent:FluentIcon Icon="FolderAdd" Width="16" Height="16" FontSize="16"
+                                                           Margin="0,0,6,0" Style="{StaticResource LibraryIconStyle}"/>
+                                        <TextBlock Text="{Binding [Lan.AddFiles], Source={l:Lang}}"/>
+                                        <fluent:FluentIcon Icon="ChevronDown" Width="16" Height="16" FontSize="16"
+                                                           Margin="6,0,0,0" Style="{StaticResource LibraryIconStyle}"/>
+                                    </StackPanel>
+                                    <Button.ContextMenu>
+                                        <ContextMenu AutomationProperties.AutomationId="LanAddFilesMenu">
+                                            <MenuItem Header="{Binding [Lan.SendFiles], Source={l:Lang}}"
+                                                      Click="AddFiles_Click"
+                                                      AutomationProperties.AutomationId="LanAddFilesMenuItem"/>
+                                            <MenuItem Header="{Binding [Lan.SendFolder], Source={l:Lang}}"
+                                                      Click="AddFolder_Click"
+                                                      AutomationProperties.AutomationId="LanAddFolderMenuItem"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
                                 <Button x:Name="SendButton" AutomationProperties.AutomationId="LanSendButton"
                                         Content="{Binding [Lan.Send], Source={l:Lang}}" Click="Send_Click"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="6,0,0,0"/>
                             </StackPanel>
-                            <TextBox x:Name="ChatInputBox" AutomationProperties.AutomationId="LanChatInput"
-                                     AcceptsReturn="True" MaxLines="4" TextWrapping="Wrap"
-                                     MinHeight="30" MaxHeight="88" VerticalScrollBarVisibility="Auto"
-                                     VerticalContentAlignment="Center" KeyDown="Message_KeyDown"/>
+                            <Grid Margin="0,0,6,0">
+                                <TextBox x:Name="ChatInputBox" AutomationProperties.AutomationId="LanChatInput"
+                                         AcceptsReturn="True" MaxLines="4" TextWrapping="Wrap"
+                                         MinHeight="30" MaxHeight="88" VerticalScrollBarVisibility="Auto"
+                                         VerticalContentAlignment="Center" KeyDown="Message_KeyDown"
+                                         TextChanged="ChatInputBox_TextChanged"/>
+                                <TextBlock x:Name="ChatInputWatermark" AutomationProperties.AutomationId="LanChatInputPlaceholder"
+                                           Text="{Binding [Lan.ChatInputPlaceholder], Source={l:Lang}}"
+                                           Style="{StaticResource CaptionTextStyle}" IsHitTestVisible="False"
+                                           VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
                         </DockPanel>
                     </Border>
 
@@ -415,10 +449,33 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                        <TextBlock x:Name="ChatEmptyText" AutomationProperties.AutomationId="LanChatEmpty"
-                                   Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
-                                   HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
-                                   Text="{Binding [Lan.RoomEmpty], Source={l:Lang}}"/>
+                        <StackPanel x:Name="ChatEmptyPanel" AutomationProperties.AutomationId="LanChatEmpty"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+                            <fluent:FluentIcon Icon="QrCode" Width="32" Height="32" FontSize="32"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Style="{StaticResource LibraryIconStyle}"/>
+                            <TextBlock Text="{Binding [Lan.EmptyTitle], Source={l:Lang}}"
+                                       Style="{StaticResource BodyStrongTextStyle}" HorizontalAlignment="Center"
+                                       Margin="0,10,0,6"/>
+                            <TextBlock Text="{Binding [Lan.EmptyStep1], Source={l:Lang}}"
+                                       Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding [Lan.EmptyStep2], Source={l:Lang}}"
+                                       Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center"
+                                       TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding [Lan.EmptyStep3], Source={l:Lang}}"
+                                       Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center"
+                                       TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                <fluent:FluentIcon Icon="Drag" Width="16" Height="16" FontSize="16"
+                                                   Margin="0,0,6,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Style="{StaticResource LibraryIconStyle}"/>
+                                <TextBlock Text="{Binding [Lan.EmptyDragHint], Source={l:Lang}}"
+                                           Style="{StaticResource CaptionTextStyle}"/>
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
                 </DockPanel>
             </Border>
@@ -479,18 +536,48 @@
                         <TextBlock x:Name="PairRemainingText" AutomationProperties.AutomationId="LanPairRemaining"
                                    Style="{StaticResource CaptionTextStyle}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                         <!-- 网址和配对码印在同一块地方，并且是可以选中复制的：另一台电脑上的人要么扫，要么敲。
-                             里面只有两分钟就作废的码，所以它能安全地留在屏幕上被人抄走。 -->
+                             长地址允许换行，悬停能看到全文；旁边的复制按钮把整条网址放进剪贴板。 -->
                         <DockPanel Margin="0,8,0,0">
                             <TextBlock DockPanel.Dock="Left" Text="{Binding [Lan.PairUrl], Source={l:Lang}}"
                                        Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center"
                                        Margin="0,0,6,0"/>
-                            <TextBox x:Name="PairUrlBox" AutomationProperties.AutomationId="LanPairUrl"
-                                     IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="NoWrap"
-                                     VerticalContentAlignment="Center"/>
+                            <Button DockPanel.Dock="Right" x:Name="CopyPairUrlButton"
+                                    AutomationProperties.AutomationId="LanCopyPairUrl"
+                                    Content="{Binding [Lan.CopyPairUrl], Source={l:Lang}}"
+                                    Click="CopyPairUrl_Click" Style="{StaticResource SecondaryButtonStyle}"
+                                    Margin="6,0,0,0" VerticalAlignment="Top"/>
+                            <Grid>
+                                <TextBox x:Name="PairUrlBox" AutomationProperties.AutomationId="LanPairUrl"
+                                         IsReadOnly="True" IsReadOnlyCaretVisible="True" TextWrapping="Wrap"
+                                         AcceptsReturn="False" ToolTip="{Binding Text, ElementName=PairUrlBox}"
+                                         VerticalContentAlignment="Center"/>
+                            </Grid>
                         </DockPanel>
+                        <TextBlock x:Name="PairUrlCopyHintText" AutomationProperties.AutomationId="LanPairUrlCopyHint"
+                                   Style="{StaticResource CaptionTextStyle}" Margin="0,2,0,0" Text=""/>
                         <Button x:Name="RegenerateButton" AutomationProperties.AutomationId="LanRegenerateButton"
                                 Content="{Binding [Lan.Regenerate], Source={l:Lang}}" Click="Regenerate_Click"
                                 Style="{StaticResource SecondaryButtonStyle}" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+
+                        <!-- 防火墙提醒贴近二维码：扫码连不上时，原因和补救动作都在主配对入口旁边，不用回到顶栏找。 -->
+                        <Border x:Name="FirewallBanner" AutomationProperties.AutomationId="LanFirewallBanner"
+                                Background="{DynamicResource WarningSubtleBackgroundBrush}"
+                                CornerRadius="{StaticResource RadiusMedium}" Padding="10,8" Margin="0,10,0,0"
+                                Visibility="Collapsed">
+                            <DockPanel LastChildFill="True">
+                                <Button DockPanel.Dock="Right" x:Name="FirewallButton"
+                                        AutomationProperties.AutomationId="LanFirewallButton"
+                                        Content="{Binding [Lan.FirewallAdd], Source={l:Lang}}" Click="Firewall_Click"
+                                        Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Top"/>
+                                <fluent:FluentIcon DockPanel.Dock="Left" Icon="Warning" Width="16" Height="16" FontSize="16"
+                                                   Margin="0,0,8,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource WarningBrush}"
+                                                   Style="{StaticResource LibraryIconStyle}"/>
+                                <TextBlock x:Name="FirewallStatusText" AutomationProperties.AutomationId="LanFirewallStatus"
+                                           Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Border>
 
                         <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
@@ -509,45 +596,63 @@
                                     Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Top"/>
                         </Grid>
 
-                        <!-- 手动地址在界面上一直可达：AP 隔离之类的网络拦得住发现也拦得住连接，这里没有软件解法。 -->
-                        <TextBlock Text="{Binding [Lan.ManualPeer], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
-                                   Margin="0,16,0,0"/>
-                        <TextBox x:Name="PeerAddressBox" AutomationProperties.AutomationId="LanPeerAddressBox"
-                                 Margin="0,4,0,0"/>
-                        <TextBlock Text="{Binding [Lan.ManualPeerHint], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}"
-                                   TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        <TextBox x:Name="PeerCodeBox" AutomationProperties.AutomationId="LanPeerCodeBox"
-                                 Margin="0,6,0,0" MaxLength="12"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button x:Name="CheckPeerButton" AutomationProperties.AutomationId="LanCheckPeerButton"
-                                    Content="{Binding [Lan.CheckPeer], Source={l:Lang}}" Click="CheckPeer_Click"
-                                    Style="{StaticResource SecondaryButtonStyle}"/>
-                            <Button x:Name="PairPeerButton" AutomationProperties.AutomationId="LanPairPeerButton"
-                                    Content="{Binding [Lan.PairPeer], Source={l:Lang}}" Click="PairPeer_Click"
-                                    Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
-                        </StackPanel>
-                        <TextBlock x:Name="PeerStatusText" AutomationProperties.AutomationId="LanPeerStatus"
-                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <!-- 手动地址是兜底路径：AP 隔离之类的网络拦得住发现也拦得住连接，平时收起来，
+                             主流程（扫码、网址、配对码）在首屏就能完整看见。 -->
+                        <Expander x:Name="PairHelpExpander" AutomationProperties.AutomationId="LanPairHelp"
+                                  Header="{Binding [Lan.PairHelpTitle], Source={l:Lang}}" Margin="0,16,0,0"
+                                  IsExpanded="False">
+                            <StackPanel Margin="4,8,4,0">
+                                <Label Target="{Binding ElementName=PeerAddressBox}"
+                                       Content="{Binding [Lan.PeerAddressLabel], Source={l:Lang}}"/>
+                                <TextBox x:Name="PeerAddressBox" AutomationProperties.AutomationId="LanPeerAddressBox"
+                                         AutomationProperties.Name="{Binding [Lan.PeerAddressLabel], Source={l:Lang}}"
+                                         Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding [Lan.ManualPeerHint], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <Label Target="{Binding ElementName=PeerCodeBox}"
+                                       Content="{Binding [Lan.PeerCodeLabel], Source={l:Lang}}" Margin="0,8,0,0"/>
+                                <TextBox x:Name="PeerCodeBox" AutomationProperties.AutomationId="LanPeerCodeBox"
+                                         AutomationProperties.Name="{Binding [Lan.PeerCodeLabel], Source={l:Lang}}"
+                                         Margin="0,4,0,0" MaxLength="12"/>
+                                <TextBlock Text="{Binding [Lan.PeerCodeHint], Source={l:Lang}}" Style="{StaticResource CaptionTextStyle}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="CheckPeerButton" AutomationProperties.AutomationId="LanCheckPeerButton"
+                                            Content="{Binding [Lan.CheckPeer], Source={l:Lang}}" Click="CheckPeer_Click"
+                                            Style="{StaticResource SecondaryButtonStyle}"/>
+                                    <Button x:Name="PairPeerButton" AutomationProperties.AutomationId="LanPairPeerButton"
+                                            Content="{Binding [Lan.PairPeer], Source={l:Lang}}" Click="PairPeer_Click"
+                                            Style="{StaticResource SecondaryButtonStyle}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock x:Name="PeerStatusText" AutomationProperties.AutomationId="LanPeerStatus"
+                                           Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Expander>
 
-                        <TextBlock Text="{Binding [Lan.History], Source={l:Lang}}" Style="{StaticResource BodyStrongTextStyle}"
-                                   Margin="0,16,0,0"/>
-                        <ListView x:Name="HistoryList" AutomationProperties.AutomationId="LanHistoryList"
-                                  BorderThickness="0" Background="Transparent" MaxHeight="150"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,2">
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionTextStyle}"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                        <TextBlock x:Name="HistoryEmptyText" AutomationProperties.AutomationId="LanHistoryEmpty"
-                                   Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
-                                   Text="{Binding [Lan.NoHistory], Source={l:Lang}}"/>
+                        <!-- 历史记录不参与首屏主流程，收到独立折叠区，需要回溯时再展开。 -->
+                        <Expander x:Name="HistoryExpander" AutomationProperties.AutomationId="LanHistory"
+                                  Header="{Binding [Lan.History], Source={l:Lang}}" Margin="0,16,0,0"
+                                  IsExpanded="False">
+                            <StackPanel Margin="4,8,4,0">
+                                <ListView x:Name="HistoryList" AutomationProperties.AutomationId="LanHistoryList"
+                                          BorderThickness="0" Background="Transparent" MaxHeight="150"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,2">
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionTextStyle}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <TextBlock x:Name="HistoryEmptyText" AutomationProperties.AutomationId="LanHistoryEmpty"
+                                           Style="{StaticResource CaptionTextStyle}" TextWrapping="Wrap"
+                                           Text="{Binding [Lan.NoHistory], Source={l:Lang}}"/>
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

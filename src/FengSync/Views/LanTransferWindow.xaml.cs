@@ -14,6 +14,7 @@ using FengSync.Lan;
 using FengSync.Localization;
 using FengSync.Services;
 using Microsoft.Win32;
+using FluentIcon = FluentIcons.Common.Icon;
 
 namespace FengSync.Views;
 
@@ -153,6 +154,7 @@ public partial class LanTransferWindow : Window
     private LanTransferHistoryRepository? _archive;
     private DispatcherTimer? _timer;
     private DispatcherTimer? _copyHintTimer;
+    private DispatcherTimer? _urlCopyHintTimer;
     private CancellationTokenSource? _lifetime;
     private Task _teardown = Task.CompletedTask;
     private bool _teardownStarted;
@@ -217,6 +219,8 @@ public partial class LanTransferWindow : Window
         // and it fires once rather than on every re-hive the way Loaded does.
         ContentRendered += async (_, _) => await OpenAsync();
         UpdateEmptyHints();
+        UpdateWatermark();
+        UpdateSendState();
         // The line under the code has two states and only two: what a click does, and that it just happened.
         // Starting it empty would leave the copy affordance to a hover tooltip nobody has a reason to try.
         PairCopyHintText.Text = Tr.F("Lan.CopyCode");
@@ -362,14 +366,14 @@ public partial class LanTransferWindow : Window
     {
         await StopListenerAsync();
         try { _settings = (await new SettingsStore().LoadAsync()).Settings; }
-        catch (Exception ex) { Say(Tr.F("Lan.SettingsFailed") + Describe(ex)); }
+        catch (Exception ex) { Say(Tr.F("Lan.SettingsFailed") + Describe(ex), LanStatusSeverity.Error); }
 
         _receiveDirectory = _deps.ReceiveDirectory ?? ResolveReceiveDirectory(_settings.LanReceiveDirectory);
         if (_receiveDirectory is null)
         {
             // A listener that cannot receive is worse than no listener: a phone would pair, send, and be told
             // nothing at the other end. So the door stays shut until there is somewhere to put what arrives.
-            Say(Tr.F("Lan.NoDirectory"));
+            Say(Tr.F("Lan.NoDirectory"), LanStatusSeverity.Error);
             UpdateEmptyHints();
             return;
         }
@@ -391,7 +395,7 @@ public partial class LanTransferWindow : Window
             sink = new LanReceiveSink(_receiveDirectory, CloudFileNames.KeepBothName);
             if (!sink.DirectoryIsUsable())
             {
-                Say(Tr.F("Lan.DirectoryUnwritable"));
+                Say(Tr.F("Lan.DirectoryUnwritable"), LanStatusSeverity.Error);
                 await StopListenerAsync();
                 return;
             }
@@ -441,7 +445,7 @@ public partial class LanTransferWindow : Window
             // quietly taking another one: the number on screen and the number in the rule have to stay the
             // same pair, so a clash is the user's to resolve.
             await StopListenerAsync();
-            Say(Tr.F("Lan.PortBusy"));
+            Say(Tr.F("Lan.PortBusy"), LanStatusSeverity.Error);
             PortBox.Focus();
             PortBox.SelectAll();
             return;
@@ -449,7 +453,7 @@ public partial class LanTransferWindow : Window
         catch (Exception ex)
         {
             await StopListenerAsync();
-            Say(Tr.F("Lan.StartFailed") + Describe(ex));
+            Say(Tr.F("Lan.StartFailed") + Describe(ex), LanStatusSeverity.Error);
             return;
         }
 
@@ -529,7 +533,7 @@ public partial class LanTransferWindow : Window
             // The UDP port is the same number as the TCP one and a busy UDP socket does not stop a phone from
             // reaching the listener over TCP, so discovery going quiet is a degraded feature and not a failed
             // start. The manual address box is the answer and it stays on screen either way.
-            Say(Tr.F("Lan.DiscoveryUnavailable"));
+            Say(Tr.F("Lan.DiscoveryUnavailable"), LanStatusSeverity.Warning);
         }
     }
 
@@ -646,7 +650,7 @@ public partial class LanTransferWindow : Window
             ?? _inviteAsks.FirstOrDefault()?.Tag as LanPendingInvite;
         if (pending is null)
         {
-            Say(Tr.F("Lan.NothingToAnswer"));
+            Say(Tr.F("Lan.NothingToAnswer"), LanStatusSeverity.Warning);
             return;
         }
 
@@ -660,7 +664,7 @@ public partial class LanTransferWindow : Window
                 _lifetime?.Token ?? CancellationToken.None);
             if (!accepted)
             {
-                Say(Tr.Format("Lan.InviteRefused", NameOf(pending.From.DeviceName)));
+                Say(Tr.Format("Lan.InviteRefused", NameOf(pending.From.DeviceName)), LanStatusSeverity.Warning);
                 return;
             }
 
@@ -673,13 +677,13 @@ public partial class LanTransferWindow : Window
             }
 
             Say(Tr.Format("Lan.InviteAnswerFailed", NameOf(pending.From.DeviceName),
-                LanPeerPresentation.Refusal(result.Refusal)));
+                LanPeerPresentation.Refusal(result.Refusal)), LanStatusSeverity.Error);
         }
         catch (Exception ex) when (ConvergesAnyway(ex))
         {
             // The window closed, or the credential file could not be written. Either way the invitation is gone
             // and the inviter is told no, which is the honest outcome rather than a yes nobody could carry out.
-            Say(Tr.Format("Lan.InviteAnswerFailed", NameOf(pending.From.DeviceName), LanPeerPresentation.Refusal(LanRefusal.Declined)));
+            Say(Tr.Format("Lan.InviteAnswerFailed", NameOf(pending.From.DeviceName), LanPeerPresentation.Refusal(LanRefusal.Declined)), LanStatusSeverity.Error);
         }
     }
 
@@ -712,7 +716,7 @@ public partial class LanTransferWindow : Window
         {
             // Nothing holds it, so there is nobody to ask: a question sent nowhere would sit unanswered for a
             // minute and a half and then read as the device ignoring us.
-            Say(Tr.F("Lan.InviteNeedsGateway"));
+            Say(Tr.F("Lan.InviteNeedsGateway"), LanStatusSeverity.Warning);
             return LanRefusal.BadRequest;
         }
 
@@ -731,10 +735,10 @@ public partial class LanTransferWindow : Window
                     await RefreshRosterAsync();
                     return LanRefusal.None;
                 case LanInviteDecision.Declined:
-                    Say(Tr.Format("Lan.InviteDeclined", name));
+                    Say(Tr.Format("Lan.InviteDeclined", name), LanStatusSeverity.Warning);
                     return LanRefusal.Declined;
                 default:
-                    Say(Tr.Format("Lan.InviteNoAnswer", name));
+                    Say(Tr.Format("Lan.InviteNoAnswer", name), LanStatusSeverity.Warning);
                     return LanRefusal.InviteExpired;
             }
         }
@@ -742,12 +746,12 @@ public partial class LanTransferWindow : Window
         {
             // A build that predates the invitation route answers this protocol's own 404, and the honest reading
             // is that the other computer is older — not that the device vanished.
-            Say(Tr.Format("Lan.InviteTooOld", NameOf(entry.DeviceName)));
+            Say(Tr.Format("Lan.InviteTooOld", NameOf(entry.DeviceName)), LanStatusSeverity.Warning);
             return ex.Refusal;
         }
         catch (Exception ex) when (ConvergesAnyway(ex))
         {
-            Say(Tr.Format("Lan.InviteUnreachable", NameOf(entry.DeviceName)));
+            Say(Tr.Format("Lan.InviteUnreachable", NameOf(entry.DeviceName)), LanStatusSeverity.Error);
             return LanRefusal.BadRequest;
         }
         finally
@@ -853,7 +857,7 @@ public partial class LanTransferWindow : Window
             // A QR this machine cannot draw must not take the window with it: the six characters below the
             // picture are the same pairing path, typed.
             QrImage.Source = null;
-            Say(Tr.F("Lan.QrFailed") + Describe(ex));
+            Say(Tr.F("Lan.QrFailed") + Describe(ex), LanStatusSeverity.Error);
         }
     }
 
@@ -870,7 +874,7 @@ public partial class LanTransferWindow : Window
         {
             // The clipboard is a machine-wide resource somebody else can be holding, and failing to take it is
             // not a reason to lose the code — it is still on screen, which is how it was being read out anyway.
-            Say(Tr.F("Lan.CopyCodeFailed") + Describe(ex));
+            Say(Tr.F("Lan.CopyCodeFailed") + Describe(ex), LanStatusSeverity.Error);
             return;
         }
         ShowCopyHint();
@@ -938,13 +942,15 @@ public partial class LanTransferWindow : Window
         {
             var outcome = await LanFirewall.EnsureAsync(CurrentPort(), _deps.Netsh);
             FirewallStatusText.Text = LanPeerPresentation.Firewall(outcome);
-            Say(FirewallStatusText.Text);
+            Say(FirewallStatusText.Text, outcome == LanFirewallOutcome.Added ? LanStatusSeverity.Success : LanStatusSeverity.Warning);
         }
         catch (Exception ex)
         {
             FirewallStatusText.Text = Tr.F("Lan.Firewall.FailedUnknown") + Describe(ex);
+            Say(FirewallStatusText.Text, LanStatusSeverity.Error);
         }
         finally { button.IsEnabled = true; }
+        UpdateFirewallBanner();
     }
 
     private async Task CheckFirewallAsync()
@@ -957,6 +963,14 @@ public partial class LanTransferWindow : Window
             FirewallStatusText.Text = open ? Tr.F("Lan.Firewall.Allowed") : Tr.F("Lan.Firewall.Missing");
         }
         catch (Exception ex) { FirewallStatusText.Text = Tr.F("Lan.Firewall.FailedUnknown") + Describe(ex); }
+        UpdateFirewallBanner();
+    }
+
+    /// <summary>The banner by the QR stays up only while the firewall still needs an action; an open rule hides it.</summary>
+    private void UpdateFirewallBanner()
+    {
+        var allowed = FirewallStatusText.Text == Tr.F("Lan.Firewall.Allowed");
+        FirewallBanner.Visibility = allowed ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnPairAttempted(LanPairAttemptEventArgs args)
@@ -1240,7 +1254,7 @@ public partial class LanTransferWindow : Window
         {
             row?.SetDetail(HeldLine(entry));
             Say(Tr.Format("Lan.RoomReceived", Path.GetFileName(path),
-                entry.IsDirectory ? Tr.F("Lan.ChatFolder") : ByteSize.Format(entry.Bytes)));
+                entry.IsDirectory ? Tr.F("Lan.ChatFolder") : ByteSize.Format(entry.Bytes)), LanStatusSeverity.Success);
             _ = ArchiveAsync(new LanTransferHistoryEntry(Guid.NewGuid(), LanTransferDirection.Received,
                 entry.AuthorDeviceId, entry.AuthorName, path, entry.Bytes,
                 LanTransferState.Completed, DateTimeOffset.UtcNow));
@@ -1251,7 +1265,7 @@ public partial class LanTransferWindow : Window
         // The 接收 button stays, because the entry is still the room's promise and a member that is asleep tonight
         // may answer it tomorrow; only the reason goes under it.
         row?.SetDetail(reason);
-        Say(Tr.Format("Lan.RoomRefused", entry.FileName ?? "", reason));
+        Say(Tr.Format("Lan.RoomRefused", entry.FileName ?? "", reason), LanStatusSeverity.Warning);
     }
 
     private void FollowNewest()
@@ -1280,7 +1294,75 @@ public partial class LanTransferWindow : Window
         var text = ChatInputBox.Text;
         var refusal = await SayAsync(text);
         if (refusal == LanRefusal.None) ChatInputBox.Clear();
-        else Say(LanPeerPresentation.Refusal(refusal));
+        else Say(LanPeerPresentation.Refusal(refusal), LanStatusSeverity.Warning);
+    }
+
+    /// <summary>The watermark sits over an empty box; it disappears as soon as there is anything to read.</summary>
+    private void ChatInputBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        UpdateWatermark();
+        UpdateSendState();
+    }
+
+    private void UpdateWatermark()
+    {
+        ChatInputWatermark.Visibility = string.IsNullOrWhiteSpace(ChatInputBox.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    /// <summary>Nothing to send means the send button stays out of the way rather than inviting an empty post.</summary>
+    private void UpdateSendState() => SendButton.IsEnabled = !string.IsNullOrWhiteSpace(ChatInputBox.Text);
+
+    /// <summary>The add-files split button opens its own menu: files and folders are one entry in the composer.</summary>
+    private void AddFilesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.ContextMenu is null) return;
+        button.ContextMenu.PlacementTarget = button;
+        button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        button.ContextMenu.IsOpen = true;
+    }
+
+    /// <summary>The pairing web address, straight to the clipboard, with a short copied note under the row.</summary>
+    private void CopyPairUrl_Click(object sender, RoutedEventArgs e)
+    {
+        var url = PairUrlBox.Text;
+        if (string.IsNullOrWhiteSpace(url)) return;
+        try { (CopyToClipboard ?? Clipboard.SetText)(url); }
+        catch (Exception ex)
+        {
+            Say(Tr.F("Lan.CopyCodeFailed") + Describe(ex), LanStatusSeverity.Error);
+            return;
+        }
+        ShowPairUrlHint();
+    }
+
+    private void ShowPairUrlHint()
+    {
+        if (_urlCopyHintTimer is null)
+        {
+            _urlCopyHintTimer = new DispatcherTimer { Interval = CopyHintLinger };
+            _urlCopyHintTimer.Tick += (_, _) => PairUrlCopyHintText.Text = "";
+        }
+        PairUrlCopyHintText.Text = Tr.F("Lan.PairUrlCopied");
+        _urlCopyHintTimer.Stop();
+        _urlCopyHintTimer.Start();
+    }
+
+    /// <summary>Copies whatever the status line currently says, so a failure detail can be pasted into a report.</summary>
+    private void CopyStatus_Click(object sender, RoutedEventArgs e)
+    {
+        var text = StatusText.Text;
+        if (string.IsNullOrWhiteSpace(text)) return;
+        try
+        {
+            (CopyToClipboard ?? Clipboard.SetText)(text);
+            Say(Tr.F("Lan.StatusCopied"), LanStatusSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            Say(Tr.F("Lan.CopyCodeFailed") + Describe(ex), LanStatusSeverity.Error);
+        }
     }
 
     /// <summary>
@@ -1315,7 +1397,7 @@ public partial class LanTransferWindow : Window
         // the local append succeeded, no member was dialled, and no member will ever poll this copy back — so the
         // sentence sits on screen looking delivered. Saying it out loud is the whole answer; the sentence itself
         // is not refused, because the machine it was typed on is entitled to its own copy of what it said.
-        if (told == 0) Say(Tr.F("Lan.NoOneToHear"));
+        if (told == 0) Say(Tr.F("Lan.NoOneToHear"), LanStatusSeverity.Warning);
         return LanRefusal.None;
     }
 
@@ -1354,16 +1436,18 @@ public partial class LanTransferWindow : Window
 
         if (announced == 0)
         {
-            Say(Tr.F("Lan.AnnouncedNothing"));
+            Say(Tr.F("Lan.AnnouncedNothing"), LanStatusSeverity.Warning);
             return 0;
         }
 
         // 谁要谁自己点接收 describes an audience. A row announced into a room nobody is paired into has no
         // audience at all — no other machine will ever poll this copy — so that line would be a promise this
         // window cannot keep, and it says what is actually true instead.
-        Say(await ReachableAsync() is { Count: 0 }
+        var reachable = await ReachableAsync();
+        Say(reachable.Count == 0
             ? Tr.Format("Lan.NoOneToReceive", announced)
-            : Tr.Format("Lan.Announced", announced));
+            : Tr.Format("Lan.Announced", announced),
+            reachable.Count == 0 ? LanStatusSeverity.Warning : LanStatusSeverity.Info);
         return announced;
     }
 
@@ -1412,7 +1496,7 @@ public partial class LanTransferWindow : Window
         if (_room is null) return [];
         try { return await _room.ReachableMembersAsync(_lifetime?.Token ?? CancellationToken.None); }
         catch (Exception ex) when (ConvergesAnyway(ex)) { return []; }
-        catch (Exception ex) { Say(Tr.F("Lan.PeerListFailed") + Describe(ex)); return []; }
+        catch (Exception ex) { Say(Tr.F("Lan.PeerListFailed") + Describe(ex), LanStatusSeverity.Error); return []; }
     }
 
     /// <summary>
@@ -1477,12 +1561,12 @@ public partial class LanTransferWindow : Window
             ?? _pending.FirstOrDefault()?.Tag as LanPendingOffer;
         if (pending is null)
         {
-            Say(Tr.F("Lan.NothingToAnswer"));
+            Say(Tr.F("Lan.NothingToAnswer"), LanStatusSeverity.Warning);
             return;
         }
 
         Resolve(pending, accepted);
-        if (!accepted) Say(Tr.F("Lan.DeclinedThatFile"));
+        if (!accepted) Say(Tr.F("Lan.DeclinedThatFile"), LanStatusSeverity.Warning);
     }
 
     private void Resolve(LanPendingOffer pending, bool accepted)
@@ -1501,7 +1585,7 @@ public partial class LanTransferWindow : Window
         if (args.Accepted) return;
         var who = Who(args.Offer.Contact);
         var reason = LanPeerPresentation.Refusal(args.Decision);
-        Say(Tr.Format("Lan.RefusedWrite", who, reason));
+        Say(Tr.Format("Lan.RefusedWrite", who, reason), LanStatusSeverity.Error);
         var state = args.Decision == LanRefusal.Declined ? LanTransferState.Declined : LanTransferState.Failed;
         _ = ArchiveAsync(new LanTransferHistoryEntry(Guid.NewGuid(), LanTransferDirection.Received,
             args.Offer.Contact.DeviceId, args.Offer.Contact.DeviceName, args.Offer.Path, args.Offer.DeclaredBytes,
@@ -1517,7 +1601,7 @@ public partial class LanTransferWindow : Window
         var line = args.Received.Renamed
             ? Tr.Format("Lan.ReceivedRenamed", stored, ByteSize.Format(args.Received.Bytes), Who(args.Contact))
             : Tr.Format("Lan.Received", stored, ByteSize.Format(args.Received.Bytes), Who(args.Contact));
-        Say(line);
+        Say(line, LanStatusSeverity.Success);
         _ = ArchiveAsync(new LanTransferHistoryEntry(Guid.NewGuid(), LanTransferDirection.Received,
             args.Contact.DeviceId, args.Contact.DeviceName, args.Received.RelativePath, args.Received.Bytes,
             LanTransferState.Completed, DateTimeOffset.UtcNow));
@@ -1525,13 +1609,14 @@ public partial class LanTransferWindow : Window
     }
 
     private void OnDirectory(LanDirectoryEventArgs args) =>
-        Say(Tr.Format("Lan.ReceivedFolder", args.RelativePath, Who(args.Contact)));
+        Say(Tr.Format("Lan.ReceivedFolder", args.RelativePath, Who(args.Contact)), LanStatusSeverity.Success);
 
     private void OnOutbound(LanOutboundEventArgs args)
     {
         Say(args.IsArchive
             ? Tr.Format("Lan.SentArchive", args.Item.Name, Who(args.Contact))
-            : Tr.Format("Lan.Sent", args.Item.Name, ByteSize.Format(args.Item.Bytes), Who(args.Contact)));
+            : Tr.Format("Lan.Sent", args.Item.Name, ByteSize.Format(args.Item.Bytes), Who(args.Contact)),
+            LanStatusSeverity.Success);
         _ = ArchiveAsync(new LanTransferHistoryEntry(Guid.NewGuid(), LanTransferDirection.Sent,
             args.Contact.DeviceId, args.Contact.DeviceName, args.Item.Name, args.Item.Bytes,
             LanTransferState.Completed, DateTimeOffset.UtcNow));
@@ -1709,7 +1794,7 @@ public partial class LanTransferWindow : Window
         try { kept = await _identity.RenameAsync(name, _lifetime?.Token ?? CancellationToken.None); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Say(Tr.F("Lan.RenameFailed") + Describe(ex));
+            Say(Tr.F("Lan.RenameFailed") + Describe(ex), LanStatusSeverity.Error);
             return "";
         }
         catch (OperationCanceledException) { return ""; }
@@ -1863,7 +1948,7 @@ public partial class LanTransferWindow : Window
                 ? Tr.F("Lan.NoTrustedDevices")
                 : Tr.Format("Lan.TrustedCount", _peerRows.Count);
         }
-        catch (Exception ex) { Say(Tr.F("Lan.PeerListFailed") + Describe(ex)); }
+        catch (Exception ex) { Say(Tr.F("Lan.PeerListFailed") + Describe(ex), LanStatusSeverity.Error); }
     }
 
     private void ManageTrusted_Click(object sender, RoutedEventArgs e)
@@ -1915,7 +2000,7 @@ public partial class LanTransferWindow : Window
     {
         if (!int.TryParse(PortBox.Text.Trim(), out var port) || port is < LanOptions.MinimumPort or > LanOptions.MaximumPort)
         {
-            Say(Tr.Format("Lan.PortRange", LanOptions.MinimumPort, LanOptions.MaximumPort));
+            Say(Tr.Format("Lan.PortRange", LanOptions.MinimumPort, LanOptions.MaximumPort), LanStatusSeverity.Warning);
             return;
         }
 
@@ -1933,7 +2018,8 @@ public partial class LanTransferWindow : Window
         // the air is not cancelled by a change of mind.
         if (_session is { } session) session.AutoAcceptFromTrusted = chosen;
         if (_room is { } room) room.AutoReceive = chosen;
-        Say(chosen ? Tr.F("Lan.AutoReceiveOn") : Tr.F("Lan.AutoReceiveOff"));
+        Say(chosen ? Tr.F("Lan.AutoReceiveOn") : Tr.F("Lan.AutoReceiveOff"),
+            chosen ? LanStatusSeverity.Success : LanStatusSeverity.Info);
     }
 
     /// <summary>
@@ -1950,7 +2036,7 @@ public partial class LanTransferWindow : Window
             _settings = change(loaded.Settings);
             await store.SaveAsync(_settings);
         }
-        catch (Exception ex) { Say(Tr.F("Lan.SettingsSaveFailed") + Describe(ex)); }
+        catch (Exception ex) { Say(Tr.F("Lan.SettingsSaveFailed") + Describe(ex), LanStatusSeverity.Error); }
     }
 
     // ------------------------------------------------------------------ history & presentation
@@ -1985,7 +2071,7 @@ public partial class LanTransferWindow : Window
         HistoryEmptyText.Visibility = _history.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         TransferBorder.Visibility = _transfers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PendingBorder.Visibility = _pending.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ChatEmptyText.Visibility = _chat.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        ChatEmptyPanel.Visibility = _chat.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
@@ -2017,7 +2103,27 @@ public partial class LanTransferWindow : Window
         ? Tr.Format("Lan.OfferFolder", offer.Path)
         : Tr.Format("Lan.OfferFile", offer.Path, ByteSize.Format(offer.DeclaredBytes));
 
-    private void Say(string text) => StatusText.Text = text;
+    /// <summary>How loud a status sentence is: a neutral fact, a positive confirmation, something to watch, or a failure.</summary>
+    internal enum LanStatusSeverity { Info, Success, Warning, Error }
+
+    private void Say(string text, LanStatusSeverity severity = LanStatusSeverity.Info)
+    {
+        StatusText.Text = text;
+        ApplyStatusAppearance(severity);
+    }
+
+    private void ApplyStatusAppearance(LanStatusSeverity severity)
+    {
+        var (icon, brushKey) = severity switch
+        {
+            LanStatusSeverity.Success => (FluentIcon.CheckmarkCircle, "SuccessBrush"),
+            LanStatusSeverity.Warning => (FluentIcon.Warning, "WarningBrush"),
+            LanStatusSeverity.Error => (FluentIcon.ErrorCircle, "DangerBrush"),
+            _ => (FluentIcon.Info, "TextSecondaryBrush"),
+        };
+        StatusIcon.Icon = icon;
+        StatusIcon.Foreground = (Brush)FindResource(brushKey);
+    }
 
     private static string Describe(Exception ex) => " " + ex.Message;
 }
